@@ -7,18 +7,13 @@ import { postToFollowers, retryFailedDeliveries } from '@/lib/ap-posting';
 import {
   ensureUpcomingOccurrences,
   getActiveSpecialDates,
-  isQuipOnlySpecialDate,
   pickPrimarySpecialDate,
   resolveVerdict,
 } from '@/lib/special-dates';
+import { buildDailyPostHtml, DAILY_HASHTAGS, findSeasonStart, shouldPostToday } from '@/lib/daily-post';
 
 // Allow up to 60 s for the fan-out loop to complete.
 export const maxDuration = 60;
-
-// The link shown in the toot's body — human-facing content, not actor
-// identity, so it points at the new domain unlike the AP-pinned BASE
-// constants in ap-posting.ts/actor routes.
-const SITE_URL = 'https://canyoubeatwellington.nz';
 
 export async function GET(req: NextRequest) {
   // When CRON_SECRET is set in Vercel env vars, Vercel Cron automatically
@@ -69,8 +64,10 @@ export async function GET(req: NextRequest) {
   const activeSpecialDates = await getActiveSpecialDates(today);
   const special = pickPrimarySpecialDate(activeSpecialDates);
   const isGood = resolveVerdict(weatherIsGood, special?.verdict_override ?? null);
+  // The first day of a season gets a post whatever the weather.
+  const seasonStart = findSeasonStart(activeSpecialDates);
 
-  if (!isGood) {
+  if (!shouldPostToday(isGood, seasonStart)) {
     return NextResponse.json({
       ok: true,
       stored,
@@ -80,26 +77,22 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const specialLine = special && !isQuipOnlySpecialDate(special)
-    ? `<p>${special.title}${special.outcome_note ? ` — ${special.outcome_note}` : ''}</p>`
-    : '';
+  const htmlContent = buildDailyPostHtml({
+    date: today,
+    weather: { temperature: todayRecord.temperature, windSpeed: todayRecord.wind_speed, rain: todayRecord.rain },
+    isGood,
+    special,
+    seasonStart,
+  });
 
-  const htmlContent =
-    `<p>You can&#39;t beat Wellington on a good day! And today is a good day!</p>` +
-    specialLine +
-    `<p>🌡️ ${todayRecord.temperature.toFixed(1)}°C  ` +
-    `💨 ${todayRecord.wind_speed.toFixed(1)} km/h  ` +
-    `🌧️ ${todayRecord.rain.toFixed(1)} mm rain</p>` +
-    `<p><a href="${SITE_URL}">${SITE_URL}</a></p>` +
-    `<p>#Wellington #CYBW #YCBWOAGD</p>`;
-
-  const result = await postToFollowers(htmlContent, today, ['Wellington', 'CYBW', 'YCBWOAGD']);
+  const result = await postToFollowers(htmlContent, today, DAILY_HASHTAGS);
 
   return NextResponse.json({
     ok: true,
     stored,
     today: { temperature: todayRecord.temperature, wind_speed: todayRecord.wind_speed, rain: todayRecord.rain },
     special: special ? { slug: special.slug, title: special.title } : null,
+    seasonStart: seasonStart?.slug ?? null,
     fanout: result.posted
       ? {
           delivered: result.delivered,
