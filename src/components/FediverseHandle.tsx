@@ -10,6 +10,8 @@ const FediverseHandle = () => {
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(HANDLE);
+    // Umami event; optional so an ad-blocked tracker never stops the copy.
+    window.umami?.track("copy_fediverse_handle");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

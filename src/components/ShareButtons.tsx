@@ -13,6 +13,12 @@ const MASTODON_INSTANCE_KEY = "cybw-mastodon-instance";
 const normalizeInstance = (raw: string): string =>
   raw.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 
+// Umami "share" event, sent when a share actually happens (the compose
+// window opens, or the link is copied). The Mastodon instance isn't sent.
+// Optional so an ad-blocked tracker never stops sharing.
+const trackShare = (method: "bluesky" | "mastodon" | "copy_link") =>
+  window.umami?.track("share", { method });
+
 const ShareButtons = () => {
   const [showMastodonInput, setShowMastodonInput] = useState(false);
   const [mastodonInstance, setMastodonInstance] = useState("");
@@ -20,10 +26,12 @@ const ShareButtons = () => {
 
   const shareToBluesky = () => {
     window.open(`https://bsky.app/intent/compose?text=${encodeURIComponent(SHARE_TEXT)}`, "_blank", "noopener");
+    trackShare("bluesky");
   };
 
   const openMastodonShare = (instance: string) => {
     window.open(`https://${instance}/share?text=${encodeURIComponent(SHARE_TEXT)}`, "_blank", "noopener");
+    trackShare("mastodon");
   };
 
   const handleMastodonClick = () => {
@@ -47,6 +55,7 @@ const ShareButtons = () => {
 
   const handleCopyLink = async () => {
     await navigator.clipboard.writeText(SITE_URL);
+    trackShare("copy_link");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
