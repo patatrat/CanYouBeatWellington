@@ -102,6 +102,8 @@ export default async function HomePage() {
         rain: liveWeather.rain,
         feels_like: liveWeather.feelsLike,
         snowfall: liveWeather.snowfall,
+        wind_direction: liveWeather.windDirection,
+        feels_like_max: liveWeather.feelsLikeMax,
         sunniness: liveWeather.sunniness,
       });
       return getTodaysRecord();

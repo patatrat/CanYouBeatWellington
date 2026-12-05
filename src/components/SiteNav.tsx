@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Home, HelpCircle, History as HistoryIcon } from "lucide-react";
+import { Gift, Home, HelpCircle, History as HistoryIcon } from "lucide-react";
 
-// "wrapped" isn't in LINKS on purpose: Wrapped pages show the normal nav
-// but nothing links *to* them until a year is released. "seasons" is reached
-// from the home page's season badge instead.
+// "Wrapped" goes to /wrapped, which picks the latest year this deployment
+// may show (or says when it arrives, before the first release). "seasons" is
+// reached from the home page's season badge instead.
 type Page = "home" | "about" | "history" | "wrapped" | "seasons";
 
 interface SiteNavProps {
@@ -18,9 +18,10 @@ const LINKS: { key: Page; href: string; label: string; Icon: typeof Home }[] = [
   { key: "home", href: "/", label: "Home", Icon: Home },
   { key: "about", href: "/about", label: "Why though?", Icon: HelpCircle },
   { key: "history", href: "/history", label: "The record", Icon: HistoryIcon },
+  { key: "wrapped", href: "/wrapped", label: "Wrapped", Icon: Gift },
 ];
 
-// Same pill-button treatment on every page, always linking to the other two
+// Same pill-button treatment on every page, always linking to the other pages
 // — plain text links here got missed by a lot of first-time (mostly mobile)
 // visitors, so every instance needs to read unambiguously as tappable UI.
 const SiteNav = ({ current, onDark = false }: SiteNavProps) => {

@@ -17,6 +17,11 @@ CREATE TABLE daily_weather_records (
   -- snow is rare enough to be newsworthy when it happens. Same nullable/
   -- backfill caveat as feels_like.
   snowfall       numeric,
+  -- Day's dominant wind direction (degrees it blows from, Open-Meteo's
+  -- wind_direction_10m_dominant) and the warmest 6am-6pm apparent temperature.
+  -- Added 2026-12-06 and backfilled from the archive back to 2020.
+  wind_direction real,
+  feels_like_max real,
   sunniness      integer,
   agree_count    integer NOT NULL DEFAULT 0,
   disagree_count integer NOT NULL DEFAULT 0,

@@ -15,6 +15,10 @@ import StepNav from "./StepNav";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
+// The warnings cron started saving alerts on this day; there's no public
+// archive of earlier ones (see warning-history.ts).
+const WARNINGS_SINCE = "25 October 2026";
+
 // MetService's CAP colours (yellow and orange as stored; red per their scale).
 const WARNING_SWATCHES = ["#FFEB18", "#FF8918", "#E3000F"];
 
@@ -230,9 +234,10 @@ export default function YearGrid({
               <span key={c} className="inline-block h-[11px] w-[11px] rounded-sm" style={{ boxShadow: `inset 0 0 0 2px ${c}` }} />
             ))}
           </span>
-          MetService warning
+          MetService warning*
         </span>
       </div>
+      <p className={`mt-2 text-[11px] ${muted}`}>*MetService warnings recorded since {WARNINGS_SINCE}.</p>
 
       {showStats && stats.recordedDays > 0 ? (
         <dl className="mt-6 grid grid-cols-2 sm:grid-cols-5 gap-4">

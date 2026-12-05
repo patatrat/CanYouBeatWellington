@@ -11,6 +11,8 @@ const record = (date: string, weather: typeof GOOD, extra: Partial<DailyWeatherR
   date,
   ...weather,
   feels_like: null,
+  wind_direction: null,
+  feels_like_max: null,
   snowfall: null,
   sunniness: null,
   agree_count: 0,

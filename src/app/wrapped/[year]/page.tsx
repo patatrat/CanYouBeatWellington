@@ -4,11 +4,19 @@ import { format, parseISO } from "date-fns";
 import { getHistoricalRecords, getTodaysNZTDate } from "@/lib/weather";
 import { getRecordedWarnings } from "@/lib/warning-history";
 import { warningsByDay } from "@/lib/weather-warnings";
-import { canViewWrapped, isWrappedReleased } from "@/lib/wrapped-release";
+import {
+  FIRST_WRAPPED_YEAR,
+  canViewWrapped,
+  isWrappedReleased,
+  viewableWrappedYears,
+  wrappedReleaseDate,
+} from "@/lib/wrapped-release";
 import { computeWrapped, type Streak, type VoteReason, type VotedDay } from "@/utils/wrappedStats";
 import SiteNav from "@/components/SiteNav";
 import WrappedBarChart from "@/components/WrappedBarChart";
 import YearGrid from "@/components/YearGrid";
+import WindRose from "@/components/WindRose";
+import Link from "next/link";
 import {
   CalendarDays,
   CloudRain,
@@ -34,26 +42,25 @@ export const revalidate = 3600;
 
 // Stored history starts in 2020; anything outside that range (or not a
 // four-digit year at all) is a plain 404.
-const FIRST_YEAR = 2020;
-
 const parseYear = (raw: string): number | null => {
   if (!/^\d{4}$/.test(raw)) return null;
   const year = Number(raw);
   const currentYear = Number(getTodaysNZTDate().slice(0, 4));
-  return year >= FIRST_YEAR && year <= currentYear ? year : null;
+  return year >= FIRST_WRAPPED_YEAR && year <= currentYear ? year : null;
 };
 
 type Params = { params: Promise<{ year: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const year = parseYear((await params).year);
-  if (year === null || !canViewWrapped(year)) return {};
+  const today = getTodaysNZTDate();
+  if (year === null || !canViewWrapped(year, today)) return {};
   return {
     title: `Wellington Wrapped ${year} | Can You Beat Wellington?`,
     description: `A year of Wellington weather, judged: every good day, bad day and windy day of ${year}.`,
     alternates: { canonical: `/wrapped/${year}` },
     // Drafts are never indexed, wherever they're viewed.
-    robots: isWrappedReleased(year) ? undefined : { index: false, follow: false },
+    robots: isWrappedReleased(year, today) ? undefined : { index: false, follow: false },
   };
 }
 
@@ -137,22 +144,54 @@ const Extreme = ({ icon: Icon, value, children }: { icon: LucideIcon; value: str
   </div>
 );
 
+// ‹ 2025 · 2027 › under the title. Hidden ends when there's no year that way.
+const YearSwitch = ({ year, prev, next }: { year: number; prev: number | null; next: number | null }) =>
+  prev || next ? (
+    <div className="mt-6 flex items-center justify-center gap-6 text-sm font-semibold text-slate-300">
+      {prev ? (
+        <Link href={`/wrapped/${prev}`} className="hover:text-white" aria-label={`Wrapped ${prev}`}>
+          ‹ {prev}
+        </Link>
+      ) : (
+        <span aria-hidden className="invisible">‹ {year - 1}</span>
+      )}
+      <span className="text-slate-500" aria-hidden>·</span>
+      {next ? (
+        <Link href={`/wrapped/${next}`} className="hover:text-white" aria-label={`Wrapped ${next}`}>
+          {next} ›
+        </Link>
+      ) : (
+        <span aria-hidden className="invisible">{year + 1} ›</span>
+      )}
+    </div>
+  ) : null;
+
 const Big = ({ children }: { children: React.ReactNode }) => (
   <p className="text-6xl sm:text-7xl font-black leading-none tracking-tight mb-3">{children}</p>
 );
 
 export default async function WrappedPage({ params }: Params) {
   const year = parseYear((await params).year);
-  if (year === null || !canViewWrapped(year)) notFound();
-
   const today = getTodaysNZTDate();
+  if (year === null || !canViewWrapped(year, today)) notFound();
+
   const [records, recordedWarnings] = await Promise.all([
     getHistoricalRecords(`${year}-01-01`, `${year}-12-31`),
     getRecordedWarnings(),
   ]);
   const warningDays = warningsByDay(recordedWarnings);
   const s = computeWrapped(year, records, today);
-  const released = isWrappedReleased(year);
+  const released = isWrappedReleased(year, today);
+  const years = viewableWrappedYears(today);
+  const prevYear = years.includes(year - 1) ? year - 1 : null;
+  const nextYear = years.includes(year + 1) ? year + 1 : null;
+  const rose = s.windRose;
+  const fromNorth = rose ? rose.filter((r) => ["N", "NE", "NW"].includes(r.point)) : [];
+  const fromSouth = rose ? rose.filter((r) => ["S", "SE", "SW"].includes(r.point)) : [];
+  const sum = (rs: typeof fromNorth, k: "days" | "windyDays") => rs.reduce((t, r) => t + r[k], 0);
+  // Use the feels-like reading when it's more extreme than the thermometer.
+  const hotFelt = s.hottestFelt && s.hottestDay && s.hottestFelt.feelsLike > s.hottestDay.temperature ? s.hottestFelt : null;
+  const coldFelt = s.coldestFelt && s.coldestDay && s.coldestFelt.feelsLike < s.coldestDay.temperature ? s.coldestFelt : null;
 
   const topSeason = s.seasons[0];
   const { onGoodDays, onBadDays } = s.votes;
@@ -165,7 +204,7 @@ export default async function WrappedPage({ params }: Params) {
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white">
       {!released ? (
         <div className="sticky top-0 z-10 bg-yellow-300 text-gray-900 text-center text-sm font-semibold px-4 py-2">
-          Draft preview. This page 404s on the live site until {year} is released.
+          Draft preview. Goes live on {format(parseISO(wrappedReleaseDate(year)), "d MMMM yyyy")}.
         </div>
       ) : null}
 
@@ -184,6 +223,7 @@ export default async function WrappedPage({ params }: Params) {
               ? `The year so far, from 1 January to ${day(s.throughDate)}.`
               : "A whole year of Wellington weather, judged."}
           </p>
+          <YearSwitch year={year} prev={prevYear} next={nextYear} />
         </header>
 
         {s.recordedDays === 0 ? (
@@ -219,7 +259,7 @@ export default async function WrappedPage({ params }: Params) {
                   <div className="mb-8">
                     <Big>{s.longestGoodStreak.length}</Big>
                     <p className="text-xl font-semibold">
-                      good {s.longestGoodStreak.length === 1 ? "day" : "days in a row"}, your longest run.
+                      good {s.longestGoodStreak.length === 1 ? "day" : "days in a row"}, the longest run.
                     </p>
                     <p className="text-indigo-100">{streakRange(s.longestGoodStreak)}.</p>
                   </div>
@@ -280,6 +320,17 @@ export default async function WrappedPage({ params }: Params) {
                   muted: bin.min >= 30,
                 }))}
               />
+              {rose ? (
+                <div className="mt-10">
+                  <p className="text-xl font-semibold mb-1">Where it blew from</p>
+                  <p className="text-slate-200 mb-6">
+                    Northerlies on {plural(sum(fromNorth, "days"), "day")}, southerlies on {plural(sum(fromSouth, "days"), "day")}.
+                    Of the days too windy for a good day, {sum(fromNorth, "windyDays")} came from the north and{" "}
+                    {sum(fromSouth, "windyDays")} from the south.
+                  </p>
+                  <WindRose sectors={rose} caption={`Days in ${year} by the direction the wind mostly came from`} />
+                </div>
+              ) : null}
             </Card>
 
             {totalVotes > 0 ? (
@@ -294,7 +345,7 @@ export default async function WrappedPage({ params }: Params) {
                 ) : null}
                 {s.votes.busiest ? (
                   <p className="text-rose-50 mt-4">
-                    Your busiest day was {day(s.votes.busiest.date)}, with{" "}
+                    The busiest voting day was {day(s.votes.busiest.date)}, with{" "}
                     {plural(s.votes.busiest.agree + s.votes.busiest.disagree, "vote")}.
                     {VOTE_DAY_NOTES[s.votes.busiest.date] ? (
                       <span className="block mt-2 font-semibold text-white">{VOTE_DAY_NOTES[s.votes.busiest.date]}</span>
@@ -374,12 +425,22 @@ export default async function WrappedPage({ params }: Params) {
 
             <Card className="bg-gradient-to-br from-orange-500 to-red-600" kicker="A year of extremes" icon={Zap}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
-                {s.hottestDay ? (
+                {hotFelt ? (
+                  <Extreme icon={ThermometerSun} value={`${hotFelt.feelsLike.toFixed(1)}°C`}>
+                    The hottest it felt, {day(hotFelt.date)}. The hottest day on the thermometer reached{" "}
+                    {s.hottestDay!.temperature.toFixed(1)}°C, on {day(s.hottestDay!.date)}.
+                  </Extreme>
+                ) : s.hottestDay ? (
                   <Extreme icon={ThermometerSun} value={`${s.hottestDay.temperature.toFixed(1)}°C`}>
                     Hottest day, {day(s.hottestDay.date)}.
                   </Extreme>
                 ) : null}
-                {s.coldestDay ? (
+                {coldFelt ? (
+                  <Extreme icon={ThermometerSnowflake} value={`${coldFelt.feelsLike.toFixed(1)}°C`}>
+                    The coldest it felt, {day(coldFelt.date)}, wind chill and all. The coldest day only reached{" "}
+                    {s.coldestDay!.temperature.toFixed(1)}°C, on {day(s.coldestDay!.date)}.
+                  </Extreme>
+                ) : s.coldestDay ? (
                   <Extreme icon={ThermometerSnowflake} value={`${s.coldestDay.temperature.toFixed(1)}°C`}>
                     Coldest day, {day(s.coldestDay.date)}. That was the high. We don&apos;t record the low. Some things
                     you are better off not knowing.
@@ -436,6 +497,25 @@ export default async function WrappedPage({ params }: Params) {
             {plural(s.missingDates.length, "day")} of {year} {s.missingDates.length === 1 ? "has" : "have"} no usable
             weather record, so {s.missingDates.length === 1 ? "it's" : "they're"} left out of every number above.
           </p>
+        ) : null}
+
+        {years.length > 1 ? (
+          <nav aria-label="Other years" className="pt-8 text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.3em] text-slate-400 mb-3">More years</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {years.map((y) =>
+                y === year ? (
+                  <span key={y} aria-current="page" className="rounded-full bg-yellow-300 px-4 py-1.5 text-sm font-bold text-gray-900">
+                    {y}
+                  </span>
+                ) : (
+                  <Link key={y} href={`/wrapped/${y}`} className="rounded-full border border-slate-600 px-4 py-1.5 text-sm font-semibold text-slate-200 hover:bg-slate-800">
+                    {y}
+                  </Link>
+                ),
+              )}
+            </div>
+          </nav>
         ) : null}
       </main>
     </div>

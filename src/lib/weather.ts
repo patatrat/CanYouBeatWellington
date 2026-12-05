@@ -33,11 +33,18 @@ const calculateDaytimeFeelsLike = (hourlyApparentTemp: number[], dayIndex: numbe
   return Math.min(...slice);
 };
 
+// Warmest apparent temperature in the same 6am–6pm window, or null when the
+// window has no readings.
+const calculateDaytimeFeelsLikeMax = (hourlyApparentTemp: (number | null)[], dayIndex: number): number | null => {
+  const slice = daytimeSlice(hourlyApparentTemp as number[], dayIndex).filter((v) => v != null);
+  return slice.length ? Math.max(...slice) : null;
+};
+
 // NUMERIC columns come back from Postgres as strings (to avoid float-precision
 // surprises) — cast to float8 so callers get plain JS numbers.
 const RECORD_COLUMNS = `
   date::text, temperature::float8, wind_speed::float8, rain::float8, feels_like::float8, snowfall::float8,
-  sunniness, agree_count, disagree_count, created_at
+  wind_direction::float8, feels_like_max::float8, sunniness, agree_count, disagree_count, created_at
 `;
 
 export const getTodaysNZTDate = (): string =>
@@ -79,20 +86,29 @@ export interface WeatherUpsert {
   rain: number;
   feels_like: number;
   snowfall: number;
+  // Day's dominant wind direction (degrees it blows from) and warmest daytime
+  // feels-like temperature. Null when Open-Meteo didn't send them; a null
+  // never overwrites a stored value.
+  wind_direction: number | null;
+  feels_like_max: number | null;
   sunniness: number;
 }
 
 export async function upsertWeatherRecord(record: WeatherUpsert): Promise<void> {
   await sql`
-    INSERT INTO daily_weather_records (date, temperature, wind_speed, rain, feels_like, snowfall, sunniness)
-    VALUES (${record.date}, ${record.temperature}, ${record.wind_speed}, ${record.rain}, ${record.feels_like}, ${record.snowfall}, ${record.sunniness})
+    INSERT INTO daily_weather_records
+      (date, temperature, wind_speed, rain, feels_like, snowfall, wind_direction, feels_like_max, sunniness)
+    VALUES (${record.date}, ${record.temperature}, ${record.wind_speed}, ${record.rain}, ${record.feels_like},
+      ${record.snowfall}, ${record.wind_direction}, ${record.feels_like_max}, ${record.sunniness})
     ON CONFLICT (date) DO UPDATE SET
-      temperature = EXCLUDED.temperature,
-      wind_speed  = EXCLUDED.wind_speed,
-      rain        = EXCLUDED.rain,
-      feels_like  = EXCLUDED.feels_like,
-      snowfall    = EXCLUDED.snowfall,
-      sunniness   = EXCLUDED.sunniness
+      temperature    = EXCLUDED.temperature,
+      wind_speed     = EXCLUDED.wind_speed,
+      rain           = EXCLUDED.rain,
+      feels_like     = EXCLUDED.feels_like,
+      snowfall       = EXCLUDED.snowfall,
+      wind_direction = COALESCE(EXCLUDED.wind_direction, daily_weather_records.wind_direction),
+      feels_like_max = COALESCE(EXCLUDED.feels_like_max, daily_weather_records.feels_like_max),
+      sunniness      = EXCLUDED.sunniness
   `;
 }
 
@@ -105,6 +121,8 @@ export interface OpenMeteoBatchResponse {
     weather_code: (number | null)[];
     temperature_2m_max: (number | null)[];
     snowfall_sum: (number | null)[];
+    // Optional: older callers (and test fixtures) don't request it.
+    wind_direction_10m_dominant?: (number | null)[];
   };
   hourly: {
     precipitation: (number | null)[];
@@ -120,6 +138,8 @@ export interface OpenMeteoBatchResponse {
 // 18 of 92 days came back null), and the old `?? 0` fallback meant every
 // daily cron run overwrote real history with 0°C / 0 km/h / 0 mm rows.
 // Skipping leaves whatever was stored when that day was recent untouched.
+const roundOrNull = (v: number | null) => (v == null ? null : parseFloat(v.toFixed(2)));
+
 export function buildDailyRecords(data: OpenMeteoBatchResponse, today: string): WeatherUpsert[] {
   const records: WeatherUpsert[] = [];
   for (let i = 0; i < data.daily.time.length; i++) {
@@ -135,6 +155,8 @@ export function buildDailyRecords(data: OpenMeteoBatchResponse, today: string): 
       rain: parseFloat(calculateDaytimeRain(data.hourly.precipitation as number[], i).toFixed(2)),
       snowfall: data.daily.snowfall_sum[i] ?? 0,
       feels_like: parseFloat(calculateDaytimeFeelsLike(data.hourly.apparent_temperature as number[], i).toFixed(2)),
+      wind_direction: data.daily.wind_direction_10m_dominant?.[i] ?? null,
+      feels_like_max: roundOrNull(calculateDaytimeFeelsLikeMax(data.hourly.apparent_temperature, i)),
     });
   }
   return records;
@@ -152,7 +174,7 @@ export async function fetchAndStoreBatch(
     `https://api.open-meteo.com/v1/forecast` +
     `?latitude=-41.2866&longitude=174.7756` +
     `&past_days=${pastDays}` +
-    `&daily=weather_code,temperature_2m_max,snowfall_sum` +
+    `&daily=weather_code,temperature_2m_max,snowfall_sum,wind_direction_10m_dominant` +
     `&hourly=precipitation,wind_speed_10m,apparent_temperature` +
     `&timezone=Pacific%2FAuckland`;
 
@@ -206,6 +228,7 @@ export interface LiveWeather {
   // Today's dominant wind direction in degrees (where it blows from), or
   // null if Open-Meteo didn't send one. Only used to pick quips.
   windDirection: number | null;
+  feelsLikeMax: number | null;
   timestamp: string;
   source: string;
   forecast: ForecastDay[];
@@ -249,6 +272,7 @@ export async function fetchLiveWeather(): Promise<LiveWeather> {
     feelsLike: calculateDaytimeFeelsLike(data.hourly.apparent_temperature, 0),
     snowfall: data.daily.snowfall_sum[0] ?? 0,
     windDirection: data.daily.wind_direction_10m_dominant?.[0] ?? null,
+    feelsLikeMax: roundOrNull(calculateDaytimeFeelsLikeMax(data.hourly.apparent_temperature, 0)),
     timestamp: data.daily.time[0],
     source: "https://open-meteo.com/",
     // Days 1–6 (tomorrow → 6 days out). Day 0 is today, shown separately.

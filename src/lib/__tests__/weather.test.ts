@@ -83,7 +83,7 @@ describe('getAllHistoricalRecords', () => {
 describe('upsertWeatherRecord', () => {
   it('calls sql with the record values', async () => {
     await upsertWeatherRecord({
-      date: '2026-06-28', temperature: 10, wind_speed: 20, rain: 0, feels_like: 5, snowfall: 0, sunniness: 50,
+      date: '2026-06-28', temperature: 10, wind_speed: 20, rain: 0, feels_like: 5, snowfall: 0, wind_direction: 340, feels_like_max: 12, sunniness: 50,
     });
     expect(mockSql).toHaveBeenCalledTimes(1);
   });

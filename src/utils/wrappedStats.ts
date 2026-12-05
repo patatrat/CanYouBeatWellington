@@ -12,6 +12,11 @@ export interface WrappedDay {
   windSpeed: number;
   rain: number;
   snowfall: number | null;
+  // Coldest and warmest daytime "feels like" readings, and the day's dominant
+  // wind direction (degrees it blows from). Null where not recorded.
+  feelsLike: number | null;
+  feelsLikeMax: number | null;
+  windDirection: number | null;
   agree: number;
   disagree: number;
   // Which of the three good-day criteria this day met.
@@ -76,6 +81,20 @@ export interface WindBin {
   count: number;
 }
 
+export const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
+export type CompassPoint = (typeof COMPASS)[number];
+
+export interface WindRoseSector {
+  point: CompassPoint;
+  days: number;
+  // Of those, days the wind failed the good-day rule (30 km/h or more).
+  windyDays: number;
+}
+
+// Which of the eight compass sectors a direction falls in (N = 337.5°–22.5°).
+export const compassPoint = (degrees: number): CompassPoint =>
+  COMPASS[Math.round((((degrees % 360) + 360) % 360) / 45) % 8];
+
 export interface WrappedStats {
   year: number;
   // Through which date the review runs: Dec 31 for a finished year,
@@ -109,6 +128,9 @@ export interface WrappedStats {
   // with the lowest high.
   hottestDay: { date: string; temperature: number } | null;
   coldestDay: { date: string; temperature: number } | null;
+  // Coldest daytime "feels like" reading of the year, and the warmest.
+  coldestFelt: { date: string; feelsLike: number } | null;
+  hottestFelt: { date: string; feelsLike: number } | null;
   // Average daytime wind, same measure the good-day rule uses.
   windiestDay: { date: string; windSpeed: number } | null;
   stillestDay: { date: string; windSpeed: number } | null;
@@ -122,6 +144,9 @@ export interface WrappedStats {
   // Consecutive days with any daytime rain (> 0mm, same bar as rainDays).
   longestRainStreak: Streak | null;
   windBins: WindBin[];
+  // Days by dominant wind direction. Null when fewer than 90% of the year's
+  // days have a direction recorded, rather than draw a misleading rose.
+  windRose: WindRoseSector[] | null;
 }
 
 // Rows where temperature, wind and rain are all exactly zero are
@@ -280,6 +305,9 @@ export function buildWrappedDays(records: DailyWeatherRecord[]): WrappedDay[] {
         windSpeed: r.wind_speed,
         rain: r.rain,
         snowfall: r.snowfall,
+        feelsLike: r.feels_like ?? null,
+        feelsLikeMax: r.feels_like_max ?? null,
+        windDirection: r.wind_direction ?? null,
         agree: r.agree_count,
         disagree: r.disagree_count,
         tempMet,
@@ -337,6 +365,18 @@ export function computeWrapped(
   const windiest = maxBy(days, (d) => d.windSpeed);
   const stillest = minBy(days, (d) => d.windSpeed);
   const average = mostAverage(days);
+  const withFeels = days.filter((d) => d.feelsLike != null);
+  const withFeelsMax = days.filter((d) => d.feelsLikeMax != null);
+  const coldestFelt = minBy(withFeels, (d) => d.feelsLike!);
+  const hottestFelt = maxBy(withFeelsMax, (d) => d.feelsLikeMax!);
+  const withDirection = days.filter((d) => d.windDirection != null);
+  const windRose =
+    days.length > 0 && withDirection.length / days.length >= 0.9
+      ? COMPASS.map((point) => {
+          const inSector = withDirection.filter((d) => compassPoint(d.windDirection!) === point);
+          return { point, days: inSector.length, windyDays: inSector.filter((d) => !d.windMet).length };
+        })
+      : null;
 
   return {
     year,
@@ -362,6 +402,8 @@ export function computeWrapped(
     rainiestDay: rainiest ? { date: rainiest.date, rain: rainiest.rain } : null,
     hottestDay: hottest ? { date: hottest.date, temperature: hottest.temperature } : null,
     coldestDay: coldest ? { date: coldest.date, temperature: coldest.temperature } : null,
+    coldestFelt: coldestFelt ? { date: coldestFelt.date, feelsLike: coldestFelt.feelsLike! } : null,
+    hottestFelt: hottestFelt ? { date: hottestFelt.date, feelsLike: hottestFelt.feelsLikeMax! } : null,
     windiestDay: windiest ? { date: windiest.date, windSpeed: windiest.windSpeed } : null,
     stillestDay: stillest ? { date: stillest.date, windSpeed: stillest.windSpeed } : null,
     snowDays: days
@@ -384,5 +426,6 @@ export function computeWrapped(
       ...bin,
       count: days.filter((d) => d.windSpeed >= bin.min && (bin.max === null || d.windSpeed < bin.max)).length,
     })),
+    windRose,
   };
 }

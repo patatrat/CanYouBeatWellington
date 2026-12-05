@@ -5,7 +5,7 @@ import type { DailyWeatherRecord } from '@/types/db';
 // Summer (Jan–Mar) rules: temp >= 19, wind < 30, rain <= 0.1.
 const rec = (date: string, temperature: number, wind_speed: number, rain: number): DailyWeatherRecord => ({
   date, temperature, wind_speed, rain,
-  feels_like: null, snowfall: null, sunniness: null, agree_count: 0, disagree_count: 0, created_at: '',
+  feels_like: null, snowfall: null, wind_direction: null, feels_like_max: null, sunniness: null, agree_count: 0, disagree_count: 0, created_at: '',
 });
 
 describe('buildYearGrid', () => {

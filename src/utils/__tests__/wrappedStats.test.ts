@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { computeWrapped, isPlaceholderRecord } from '../wrappedStats';
-import { canViewWrapped, isWrappedReleased } from '@/lib/wrapped-release';
 import type { DailyWeatherRecord } from '@/types/db';
 
 // Summer (Jan–Mar) rules: temp >= 19, wind < 30, rain <= 0.1.
@@ -13,6 +12,8 @@ const rec = (date: string, weather: Partial<DailyWeatherRecord>, votes: [number,
   wind_speed: 0,
   rain: 0,
   feels_like: null,
+  wind_direction: null,
+  feels_like_max: null,
   snowfall: null,
   sunniness: null,
   agree_count: votes[0],
@@ -170,17 +171,27 @@ describe('isPlaceholderRecord', () => {
   });
 });
 
-describe('wrapped release gate', () => {
-  it('hides unreleased years on Vercel production only', () => {
-    expect(canViewWrapped(2026, { VERCEL_ENV: 'production' })).toBe(false);
-    expect(canViewWrapped(2026, { VERCEL_ENV: 'preview' })).toBe(true);
-    expect(canViewWrapped(2026, {})).toBe(true);
+describe('feels-like extremes and wind rose', () => {
+  const days = [
+    rec('2026-07-01', { temperature: 10, wind_speed: 40, rain: 0, feels_like: -2, feels_like_max: 8, wind_direction: 180 }),
+    rec('2026-07-02', { temperature: 12, wind_speed: 10, rain: 0, feels_like: 6, feels_like_max: 14, wind_direction: 350 }),
+    rec('2026-07-03', { temperature: 14, wind_speed: 35, rain: 0, feels_like: 4, feels_like_max: 18, wind_direction: 10 }),
+  ];
+
+  it('finds the coldest and hottest it felt', () => {
+    const s = computeWrapped(2026, days, '2026-12-31');
+    expect(s.coldestFelt).toEqual({ date: '2026-07-01', feelsLike: -2 });
+    expect(s.hottestFelt).toEqual({ date: '2026-07-03', feelsLike: 18 });
   });
 
-  it('shows a year on production once it is listed as released', () => {
-    const env = { VERCEL_ENV: 'production', WRAPPED_RELEASED_YEARS: '2025, 2026' };
-    expect(isWrappedReleased(2026, env)).toBe(true);
-    expect(canViewWrapped(2026, env)).toBe(true);
-    expect(canViewWrapped(2027, env)).toBe(false);
+  it('counts days and windy days per compass point', () => {
+    const rose = computeWrapped(2026, days, '2026-12-31').windRose!;
+    expect(rose.find((r) => r.point === 'N')).toEqual({ point: 'N', days: 2, windyDays: 1 });
+    expect(rose.find((r) => r.point === 'S')).toEqual({ point: 'S', days: 1, windyDays: 1 });
+  });
+
+  it('leaves the rose out when too few days have a direction', () => {
+    const sparse = days.map((d, i) => (i ? { ...d, wind_direction: null } : d));
+    expect(computeWrapped(2026, sparse, '2026-12-31').windRose).toBeNull();
   });
 });

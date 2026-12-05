@@ -21,6 +21,12 @@
  * reports which verdicts would change. Temperature, wind and votes are left
  * alone. Same dry-run/--apply pattern:
  *   DATABASE_URL=... npx jiti scripts/backfill-weather.ts --from 2020-01-01 --to 2025-12-31 --rain-only
+ *
+ * --extras: fills the columns added after the original backfill, for existing
+ * rows: wind_direction and feels_like_max (added 2026-12-06) always, and
+ * feels_like / snowfall only where they're still null (2020–2025). Never
+ * touches temperature, wind speed, rain or votes. Same dry-run/--apply:
+ *   DATABASE_URL=... npx jiti scripts/backfill-weather.ts --from 2020-01-01 --to 2026-12-05 --extras
  */
 
 import { sql } from "../src/lib/db";
@@ -36,10 +42,11 @@ const from = arg("from");
 const to = arg("to");
 const apply = process.argv.includes("--apply");
 const rainOnly = process.argv.includes("--rain-only");
+const extras = process.argv.includes("--extras");
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 if (!from || !to || !ISO_DATE.test(from) || !ISO_DATE.test(to) || from > to) {
-  console.error("Usage: npx jiti scripts/backfill-weather.ts --from YYYY-MM-DD --to YYYY-MM-DD [--rain-only] [--apply]");
+  console.error("Usage: npx jiti scripts/backfill-weather.ts --from YYYY-MM-DD --to YYYY-MM-DD [--rain-only | --extras] [--apply]");
   process.exit(1);
 }
 if (!process.env.DATABASE_URL) {
@@ -51,7 +58,7 @@ const url =
   `https://archive-api.open-meteo.com/v1/archive` +
   `?latitude=-41.2866&longitude=174.7756` +
   `&start_date=${from}&end_date=${to}` +
-  `&daily=weather_code,temperature_2m_max,snowfall_sum` +
+  `&daily=weather_code,temperature_2m_max,snowfall_sum,wind_direction_10m_dominant` +
   `&hourly=precipitation,wind_speed_10m,apparent_temperature` +
   `&timezone=Pacific%2FAuckland`;
 
@@ -66,6 +73,28 @@ const existing = (await sql`
   WHERE date >= ${from} AND date <= ${to}
 `) as { date: string; temperature: number; wind_speed: number; rain: number }[];
 const byDate = new Map(existing.map((r) => [r.date, r]));
+
+if (extras) {
+  const rows = fetched.filter((r) => byDate.has(r.date) && r.wind_direction != null);
+  console.log(`${existing.length} rows in range; ${rows.length} would get wind direction and feels-like max.`);
+  console.log("Sample:", rows.slice(0, 3).map((r) => `${r.date} ${r.wind_direction}° max feels ${r.feels_like_max}°C`).join(", "));
+  if (!apply) {
+    console.log("\nDry run: nothing written. Re-run with --apply to update.");
+    process.exit(0);
+  }
+  for (const r of rows) {
+    await sql`
+      UPDATE daily_weather_records SET
+        wind_direction = ${r.wind_direction},
+        feels_like_max = ${r.feels_like_max},
+        feels_like = COALESCE(feels_like, ${r.feels_like}),
+        snowfall = COALESCE(snowfall, ${r.snowfall})
+      WHERE date = ${r.date}
+    `;
+  }
+  console.log(`\nUpdated ${rows.length} rows.`);
+  process.exit(0);
+}
 
 if (rainOnly) {
   const fetchedByDate = new Map(fetched.map((r) => [r.date, r]));
