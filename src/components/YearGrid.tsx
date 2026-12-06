@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { AlertTriangle, Check, Droplet, Thermometer, Wind, X } from "lucide-react";
 import { buildYearGrid, type YearGridCell } from "@/utils/yearGrid";
-import type { DailyWeatherRecord } from "@/types/db";
+import type { HistoryDay } from "@/types/db";
 import type { WarningDay } from "@/lib/weather-warnings";
 import { CHART } from "@/utils/chartTheme";
 import StepNav from "./StepNav";
@@ -41,7 +41,7 @@ const PALETTE = {
 } as const;
 
 interface YearGridProps {
-  records: DailyWeatherRecord[];
+  records: HistoryDay[];
   warningDays: Record<string, WarningDay>;
   today: string;
   initialYear: number;

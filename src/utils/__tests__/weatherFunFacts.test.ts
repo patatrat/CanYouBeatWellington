@@ -55,9 +55,9 @@ describe('calculateFunFacts', () => {
     expect(texts(history, '2026-03-01')).toContain('[All time] The longest run of good days was 3 in a row, from 1 January 2026.');
   });
 
-  it('reports the current good-day streak', () => {
+  it('has no "Right now" facts, since the page rebuilds daily', () => {
     const history = run('2026-01-01', 40, (i) => i >= 37);
-    expect(texts(history, '2026-02-10')).toContain('[Right now] The last 3 days have all been good days.');
+    expect(texts(history, '2026-02-10').some((t) => t.startsWith('[Right now]'))).toBe(false);
   });
 
   it("looks at this date in earlier years, not this year's", () => {
@@ -78,15 +78,9 @@ describe('calculateNotSoFunFacts', () => {
     expect(calculateNotSoFunFacts(run('2026-01-01', 20, () => false), '2026-02-01')).toEqual([]);
   });
 
-  it('says how long since the last good day', () => {
-    const history = run('2026-01-01', 40, (i) => i === 30);
-    expect(gloomy(history, '2026-02-10')).toContain("[Right now] It's been 10 days since the last good day, on 31 January 2026.");
-  });
-
-  it('gives the average good run while a streak is on', () => {
-    // Runs of 1 and 3 days: average 2.
+  it('has no "Right now" facts either', () => {
     const history = run('2026-01-01', 40, (i) => i === 5 || i >= 37);
-    expect(gloomy(history, '2026-02-10')).toContain('[Right now] Enjoy it while it lasts. A run of good days lasts 2.0 days on average.');
+    expect(gloomy(history, '2026-02-10').some((t) => t.startsWith('[Right now]'))).toBe(false);
   });
 
   it('reports the longest stretch without a good day', () => {

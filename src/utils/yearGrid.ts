@@ -6,7 +6,7 @@
 
 import { getThresholds } from "./rulesStorage";
 import { isPlaceholderRecord } from "./wrappedStats";
-import type { DailyWeatherRecord } from "@/types/db";
+import type { HistoryDay } from "@/types/db";
 
 export interface YearGridChecks {
   temp: boolean;
@@ -49,7 +49,7 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 export function buildYearGrid(
   year: number,
-  records: DailyWeatherRecord[],
+  records: HistoryDay[],
   warningDays: Record<string, { colour: string; colourName: string }>,
   today: string,
 ): YearGrid {

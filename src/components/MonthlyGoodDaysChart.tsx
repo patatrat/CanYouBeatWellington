@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { getThresholds } from "@/utils/rulesStorage";
-import type { DailyWeatherRecord } from "@/types/db";
+import type { HistoryDay } from "@/types/db";
 import { CHART } from "@/utils/chartTheme";
 import ChartTooltip from "./ChartTooltip";
 import PanelHeader from "./PanelHeader";
@@ -18,7 +18,7 @@ interface MonthDatum {
   hasData: boolean;
 }
 
-const isGoodDay = (r: DailyWeatherRecord) => {
+const isGoodDay = (r: HistoryDay) => {
   const { minTemp, maxWind, maxRain } = getThresholds(r.date);
   return r.temperature >= minTemp && r.wind_speed < maxWind && r.rain <= maxRain;
 };
@@ -41,7 +41,7 @@ interface YearMonth {
 }
 
 interface MonthlyGoodDaysChartProps {
-  history: DailyWeatherRecord[];
+  history: HistoryDay[];
 }
 
 const MonthlyGoodDaysChart = ({ history }: MonthlyGoodDaysChartProps) => {
@@ -91,7 +91,7 @@ const MonthlyGoodDaysChart = ({ history }: MonthlyGoodDaysChartProps) => {
 
   const data = useMemo<MonthDatum[]>(() => {
     if (!history) return [];
-    const histMap = new Map<string, DailyWeatherRecord>();
+    const histMap = new Map<string, HistoryDay>();
     history.forEach((r) => histMap.set(r.date, r));
 
     const months: MonthDatum[] = [];

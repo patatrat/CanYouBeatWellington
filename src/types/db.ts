@@ -14,3 +14,11 @@ export interface DailyWeatherRecord {
   disagree_count: number;
   created_at: string;
 }
+
+// The slice of a day the History page's browser-side components use. The
+// page trims records to this before sending them, so each rebuild ships
+// less (see app/history/page.tsx).
+export type HistoryDay = Pick<
+  DailyWeatherRecord,
+  "date" | "temperature" | "wind_speed" | "rain" | "agree_count" | "disagree_count"
+>;

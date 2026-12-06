@@ -5,7 +5,7 @@ import { ThumbsUp, ThumbsDown, Sparkles } from "lucide-react";
 import { addDays, format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
 import { isGoodWeatherDay } from "@/utils/rulesStorage";
-import type { DailyWeatherRecord } from "@/types/db";
+import type { HistoryDay } from "@/types/db";
 import {
   isQuipOnlySpecialDate,
   pickPrimarySpecialDate,
@@ -30,7 +30,7 @@ const getDaysInMonth = (year: number, month: number) => new Date(year, month + 1
 const getFirstDayOfWeek = (year: number, month: number) => new Date(year, month, 1).getDay();
 
 interface CalendarHistoryProps {
-  history: DailyWeatherRecord[];
+  history: HistoryDay[];
   specialDates?: ActiveSpecialDate[];
   // NZ day → most severe MetService warning that day, precomputed on the
   // server (see warningsByDay()). Recorded since 2026-10-25 only.
@@ -42,7 +42,7 @@ interface CalendarHistoryProps {
 // Same verdict as the home page showed on the day: shared weather rule, then
 // an active special date's verdict_override (e.g. a Wellington team winning)
 // takes precedence — the calendar must never disagree with what the site said.
-const isGoodDay = (r: DailyWeatherRecord, special: ActiveSpecialDate | null) =>
+const isGoodDay = (r: HistoryDay, special: ActiveSpecialDate | null) =>
   resolveVerdict(
     isGoodWeatherDay({ temperature: r.temperature, windSpeed: r.wind_speed, rain: r.rain }, r.date),
     special?.verdict_override ?? null,
@@ -61,7 +61,7 @@ const CalendarHistory = ({ history, specialDates, warningDays = {}, initialYear,
   const [current, setCurrent] = useState({ year: initialYear, month: initialMonth });
 
   const historyMap = useMemo(() => {
-    const map = new Map<string, DailyWeatherRecord>();
+    const map = new Map<string, HistoryDay>();
     history?.forEach((r) => map.set(r.date, r));
     return map;
   }, [history]);

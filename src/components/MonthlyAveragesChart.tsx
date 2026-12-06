@@ -1,23 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { getSeasonLabel, getThresholds } from "@/utils/rulesStorage";
-import type { DailyWeatherRecord } from "@/types/db";
+import type { MonthDatum } from "@/utils/historyCharts";
 import { CHART, SEASON_COLOURS } from "@/utils/chartTheme";
 import ChartTooltip from "./ChartTooltip";
-import PanelHeader from "./PanelHeader";
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-interface MonthDatum {
-  month: string;
-  season: string;
-  pct: number;
-  good: number;
-  total: number;
-}
 
 const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: { payload: MonthDatum }[]; label?: string }) => {
   if (!active || !payload?.length) return null;
@@ -30,39 +16,11 @@ const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?:
   );
 };
 
-interface MonthlyAveragesChartProps {
-  history: DailyWeatherRecord[];
-}
-
-const MonthlyAveragesChart = ({ history }: MonthlyAveragesChartProps) => {
-  const data = useMemo<MonthDatum[]>(() => {
-    if (!history) return [];
-    const months = Array.from({ length: 12 }, () => ({ good: 0, total: 0 }));
-    history.forEach((r) => {
-      // Dates are YYYY-MM-DD; read the month from the string so the
-      // visitor's timezone can't shift a day into the wrong month.
-      const m = Number(r.date.slice(5, 7)) - 1;
-      const { minTemp, maxWind, maxRain } = getThresholds(r.date);
-      const good = r.temperature >= minTemp && r.wind_speed < maxWind && r.rain <= maxRain;
-      months[m].total++;
-      if (good) months[m].good++;
-    });
-    return months.map((m, i) => ({
-      month: MONTHS[i],
-      season: getSeasonLabel(`2001-${String(i + 1).padStart(2, "0")}-01`),
-      pct: m.total > 0 ? Math.round((m.good / m.total) * 100) : 0,
-      good: m.good,
-      total: m.total,
-    }));
-  }, [history]);
-
-  const best = data.reduce<MonthDatum | null>((top, d) => (d.total && (!top || d.pct > top.pct) ? d : top), null);
-
+// Data comes pre-totalled from the server (utils/historyCharts.ts). The
+// page renders the headline itself, so it shows before this chart loads.
+const MonthlyAveragesChart = ({ data }: { data: MonthDatum[] }) => {
   return (
     <div>
-      {best ? (
-        <PanelHeader title={`${MONTH_NAMES[MONTHS.indexOf(best.month)]} delivers most often: ${best.pct}% good days`} />
-      ) : null}
       <ResponsiveContainer width="100%" height={220}>
         <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
           <CartesianGrid stroke={CHART.grid} vertical={false} />

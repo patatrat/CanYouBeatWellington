@@ -5,9 +5,11 @@ import { getRecordedWarnings } from "@/lib/warning-history";
 import { warningsByDay } from "@/lib/weather-warnings";
 import FunFacts from "@/components/FunFacts";
 import { calculateFunFacts, calculateNotSoFunFacts } from "@/utils/weatherFunFacts";
-import MonthlyGoodDaysChart from "@/components/MonthlyGoodDaysChart";
-import SeasonBreakdown from "@/components/SeasonBreakdown";
-import MonthlyAveragesChart from "@/components/MonthlyAveragesChart";
+import { MonthlyGoodDaysChart, SeasonBreakdown, MonthlyAveragesChart } from "@/components/HistoryCharts";
+import PanelHeader from "@/components/PanelHeader";
+import { bestMonth, bestSeason, monthlyAverages, seasonBreakdown } from "@/utils/historyCharts";
+import { isPlaceholderRecord } from "@/utils/wrappedStats";
+import type { HistoryDay } from "@/types/db";
 import CalendarHistory from "@/components/CalendarHistory";
 import YearGrid from "@/components/YearGrid";
 import SiteNav from "@/components/SiteNav";
@@ -19,7 +21,14 @@ export const metadata: Metadata = pageMetadata({
   path: "/history",
 });
 
-export const revalidate = 3600;
+// Rebuilt once a day: the daily weather cron (~10am NZT) calls
+// revalidatePath("/history") after storing the day's data, and the next visit
+// rebuilds it. The 24-hour window is only a fallback in case the cron fails.
+// It's a history page, so the day's vote counts showing up the next morning
+// is fine, and each rebuild costs about a second of CPU (December 2026).
+export const revalidate = 86400;
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const PANEL = "rounded-2xl bg-white/80 p-4 sm:p-6 shadow-sm";
 
@@ -46,6 +55,18 @@ export default async function HistoryPage() {
     getRecordedWarnings(),
   ]);
   const warningDays = warningsByDay(recordedWarnings);
+
+  // What the browser-side components get: placeholders dropped, and only the
+  // fields they use. The season and month charts get server-side totals.
+  const days: HistoryDay[] = history
+    .filter((r) => !isPlaceholderRecord(r))
+    .map(({ date, temperature, wind_speed, rain, agree_count, disagree_count }) => ({
+      date, temperature, wind_speed, rain, agree_count, disagree_count,
+    }));
+  const seasons = seasonBreakdown(days);
+  const months = monthlyAverages(days);
+  const topSeason = bestSeason(seasons);
+  const topMonth = bestMonth(months);
 
   // Compute NZT date server-side and pass to CalendarHistory so the client
   // initialises state with the same year/month as the SSR output, avoiding
@@ -79,20 +100,24 @@ export default async function HistoryPage() {
         </Section>
 
         <Section title="Last 12 months" subtitle="Good days per month. Navigate with the arrows to go further back.">
-          <MonthlyGoodDaysChart history={history} />
+          <MonthlyGoodDaysChart history={days} />
         </Section>
 
         <Section title="Season breakdown" subtitle="Percentage of good days per season, across all years of data.">
-          <SeasonBreakdown history={history} />
+          {topSeason ? <PanelHeader title={`${topSeason.name} has the best odds: ${topSeason.pct}% good days`} /> : null}
+          <SeasonBreakdown data={seasons} />
         </Section>
 
         <Section title="Monthly patterns" subtitle="Which months typically deliver? Aggregated across all years.">
-          <MonthlyAveragesChart history={history} />
+          {topMonth ? (
+            <PanelHeader title={`${MONTH_NAMES[months.indexOf(topMonth)]} delivers most often: ${topMonth.pct}% good days`} />
+          ) : null}
+          <MonthlyAveragesChart data={months} />
         </Section>
 
         <Section title="Calendar">
           <CalendarHistory
-            history={history}
+            history={days}
             specialDates={specialDates}
             warningDays={warningDays}
             initialYear={todayYear}
@@ -102,7 +127,7 @@ export default async function HistoryPage() {
 
         <Section title="The year at a glance" subtitle="Every day of the year, judged on the weather alone.">
           <YearGrid
-            records={history}
+            records={days}
             warningDays={warningDays}
             today={today}
             initialYear={todayYear}

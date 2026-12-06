@@ -90,9 +90,6 @@ const seasonShares = (days: Day[]) => {
   return bySeason;
 };
 
-const daysBetween = (from: string, to: string) =>
-  Math.round((parseISO(to).getTime() - parseISO(from).getTime()) / 86_400_000);
-
 export const calculateFunFacts = (history: DailyWeatherRecord[], today: string): FunFact[] => {
   const days = prepare(history, today);
   if (!days) return [];
@@ -212,22 +209,8 @@ export const calculateFunFacts = (history: DailyWeatherRecord[], today: string):
     facts.push({ scope, text: `The warmest ${shortDate(today)} on record was ${one(warmest.temperature)}°C, in ${warmest.date.slice(0, 4)}.` });
   }
 
-  // The current run, counting back from yesterday
-  const lastGood = [...days].reverse().find(isGood);
-  if (lastGood) {
-    const yesterday = format(subDays(parseISO(today), 1), 'yyyy-MM-dd');
-    if (lastGood.date === yesterday) {
-      let streak = 0;
-      for (let d = yesterday; days.some((x) => x.date === d && isGood(x)); d = format(subDays(parseISO(d), 1), 'yyyy-MM-dd')) {
-        streak += 1;
-      }
-      facts.push({
-        scope: 'Right now',
-        text: streak === 1 ? 'Yesterday was a good day.' : `The last ${streak} days have all been good days.`,
-      });
-    }
-  }
-
+  // No "Right now" facts: the History page rebuilds once a day, so they'd
+  // be up to a day out of date. The home page's quips cover streaks.
   return facts;
 };
 
@@ -374,20 +357,6 @@ export const calculateNotSoFunFacts = (history: DailyWeatherRecord[], today: str
     facts.push({ scope, text: `The coldest ${shortDate(today)} on record only got to ${one(coldest.temperature)}°C, in ${coldest.date.slice(0, 4)}.` });
   }
 
-  // Right now
-  const yesterday = format(subDays(parseISO(today), 1), 'yyyy-MM-dd');
-  const lastGood = [...days].reverse().find(isGood);
-  if (lastGood && lastGood.date !== yesterday) {
-    const ago = daysBetween(lastGood.date, today);
-    facts.push({ scope: 'Right now', text: `It's been ${plural(ago, 'day')} since the last good day, on ${longDate(lastGood.date)}.` });
-  } else if (lastGood) {
-    // Average length of a run of good days, for when things are going well.
-    // A run starts on any good day whose previous day wasn't a recorded good day.
-    const goodDates = new Set(days.filter(isGood).map((d) => d.date));
-    const runs = [...goodDates].filter((date) => !goodDates.has(format(subDays(parseISO(date), 1), 'yyyy-MM-dd'))).length;
-    const average = goodDates.size / runs;
-    facts.push({ scope: 'Right now', text: `Enjoy it while it lasts. A run of good days lasts ${one(average)} days on average.` });
-  }
-
+  // No "Right now" facts here either (see calculateFunFacts).
   return facts;
 };
