@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { castVote, type VoteType } from "@/lib/votes";
 import { getTodaysNZTDate } from "@/lib/weather";
 import { recordDisagreeReason } from "@/lib/vote-reasons";
+import { claimVoteRefresh } from "@/lib/vote-refresh";
 import { isValidReason, isVerdict, type Verdict } from "@/lib/disagree-reasons";
 
 const VALID_TYPES: VoteType[] = ["agree", "disagree"];
@@ -21,7 +22,9 @@ export async function castVoteAction(date: string, type: VoteType, token: string
   const result = await castVote(date, type, token);
   // The home page is cached for an hour, so without this its counts lag behind
   // the database. From a Server Action this also re-renders the voter's page.
-  if (!result.alreadyVoted) revalidatePath("/");
+  // Throttled to one refresh per 10 minutes to keep busy days cheap (see
+  // vote-refresh.ts).
+  if (!result.alreadyVoted && (await claimVoteRefresh())) revalidatePath("/");
   return result;
 }
 
