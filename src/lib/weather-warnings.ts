@@ -164,9 +164,14 @@ export function formatNZTime(iso: string): string {
   return `${parts.hour}${minutes}${parts.dayPeriod.toLowerCase().replace(/\./g, "")} ${parts.weekday} ${parts.day} ${parts.month}`;
 }
 
-const fetchText = async (url: string, fresh: boolean) => {
+// A CAP alert's content never changes under its id (MetService issues a new
+// id for every update), so individual alerts can be cached for a day even
+// when the cron wants the feed fresh. Only the feed itself is fetched fresh.
+const ALERT_REVALIDATE_SECONDS = 86_400;
+
+const fetchText = async (url: string, fresh: boolean, revalidate = REVALIDATE_SECONDS) => {
   const res = await fetch(url, {
-    ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: REVALIDATE_SECONDS } }),
+    ...(fresh ? { cache: "no-store" as const } : { next: { revalidate } }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
@@ -182,7 +187,7 @@ export async function getWellingtonWarnings(now = new Date(), { fresh = false } 
     const links = [...rss.matchAll(/<link>(https:\/\/alerts\.metservice\.com\/cap\/alert\?id=[^<]+)<\/link>/g)].map(
       (m) => decodeEntities(m[1]),
     );
-    const alerts = await Promise.allSettled(links.map((link) => fetchText(link, fresh)));
+    const alerts = await Promise.allSettled(links.map((link) => fetchText(link, false, ALERT_REVALIDATE_SECONDS)));
     const warnings = alerts
       .filter((r): r is PromiseFulfilledResult<string> => r.status === "fulfilled")
       .map((r) => parseWellingtonAlert(r.value, now))

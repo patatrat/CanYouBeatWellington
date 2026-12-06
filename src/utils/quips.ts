@@ -146,12 +146,14 @@ export const SEVERE_QUIPS = {
     "She's windy out there, go check your tramp.",
     "Your glass recycling bin is in the next suburb.",
     "🎵 Anchor me 🎵 The Mutton Birds would understand today.",
+    "You merely adopted the wind. I was born in it, moulded by it. Wellingtonian Bane, probably.",
   ],
 
   // Wind ≥ 60 km/h
   WIND_60: [
     "Someone check on the Zephyrometer.",
     "Is the Water Whirler still there?",
+    "You merely adopted the wind. I was born in it, moulded by it. Wellingtonian Bane, probably.",
   ],
 
   // Wind ≥ 40 km/h (and < 50) and rain > 5mm — takes priority over plain WIND_40

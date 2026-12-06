@@ -3,7 +3,7 @@ import { kv } from '@vercel/kv';
 
 // Serves an Announce (boost) sent by the admin boost route, so the activity
 // id resolves if a receiving instance dereferences it. Lives under /actor so
-// it's already AP-pinned and skipped by middleware.
+// it's already AP-pinned and left out of the old-domain redirect (next.config.ts).
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
