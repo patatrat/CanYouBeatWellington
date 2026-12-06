@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
-import { Analytics } from '@vercel/analytics/react';
 import { OLD_ACTOR, NEW_ACTOR } from '@/lib/ap-identity';
 import { SITE_URL as CANONICAL_URL, SITE_NAME, OG_IMAGE } from '@/lib/page-metadata';
 import './globals.css';
@@ -83,7 +82,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       ))}
       <body>
         {children}
-        <Analytics />
         {/* Self-hosted Umami — vercel.json's CSP already allows this origin
             in script-src and connect-src. data-domains limits tracking to the
             real site, so staging/preview deployments and localhost don't get

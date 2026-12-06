@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { ThumbsUp, ThumbsDown } from "lucide-react";
-import { track } from "@vercel/analytics";
 import { Button } from "@/components/ui/button";
 import { castDisagreeReasonAction, castVoteAction } from "@/app/actions/vote";
 import type { VoteType } from "@/lib/votes";
@@ -69,7 +68,6 @@ const VotingButtons = ({ date, agreeCount, disagreeCount, verdict, season }: Vot
       localStorage.setItem(`voted_${date}`, "true");
       setHasVoted(true);
       if (!result.alreadyVoted) {
-        track("vote", { type: voteType, date });
         // Umami adds the country, region and city from its own session, so
         // the event carries no location or voter identity of its own.
         window.umami?.track("vote", { choice: voteType, verdict, season });
