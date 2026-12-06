@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
-import { format, parseISO } from "date-fns";
 import { getTodaysNZTDate } from "@/lib/weather";
-import { WRAPPED_LAUNCH_DATE, viewableWrappedYears } from "@/lib/wrapped-release";
+import { viewableWrappedYears } from "@/lib/wrapped-release";
 import SiteNav from "@/components/SiteNav";
 
 // Depends on today's date and the release env var, so never cache it.
@@ -10,7 +9,7 @@ export const dynamic = "force-dynamic";
 // /wrapped is what the nav links to. It goes to the most recent year this
 // deployment may show: on production the latest released year, on previews
 // and locally the current year's draft. Before the first release it says
-// when Wrapped arrives, rather than 404ing a link in the nav.
+// "coming soon", rather than 404ing a link in the nav.
 export default function WrappedIndex() {
   const years = viewableWrappedYears(getTodaysNZTDate());
   if (years.length) redirect(`/wrapped/${years[years.length - 1]}`);
@@ -22,7 +21,7 @@ export default function WrappedIndex() {
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-yellow-300 mb-4">Can You Beat Wellington</p>
         <h1 className="text-5xl font-black tracking-tight mb-6">Wellington Wrapped</h1>
         <p className="text-lg text-slate-300">
-          A year of Wellington weather, judged. Arriving {format(parseISO(WRAPPED_LAUNCH_DATE), "d MMMM yyyy")}.
+          A year of Wellington weather, judged. Coming soon.
         </p>
       </main>
     </div>
