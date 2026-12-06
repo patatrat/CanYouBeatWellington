@@ -30,15 +30,21 @@ const SiteNav = ({ current, onDark = false }: SiteNavProps) => {
     : "border-gray-300 bg-white/80 text-gray-700 hover:bg-white hover:border-gray-400";
 
   return (
-    <nav className="flex flex-wrap justify-end gap-3 px-5 pt-5">
+    // One line on every phone: smaller pills below sm, Home shrinks to its
+    // icon there and the others drop theirs, and the row scrolls sideways rather than wrapping on the
+    // narrowest screens. `first:ml-auto` right-aligns the row while still
+    // letting it scroll (justify-end would cut off the first pill instead).
+    <nav className="flex flex-nowrap gap-2 sm:gap-3 overflow-x-auto px-3 sm:px-5 pt-5 pb-1">
       {LINKS.filter((link) => link.key !== current).map(({ key, href, label, Icon }) => (
         <Link
           key={key}
           href={href}
-          className={`flex items-center gap-1.5 rounded-full border px-4 py-2.5 text-sm font-semibold shadow-sm transition-colors ${navButton}`}
+          aria-label={label}
+          className={`first:ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold shadow-sm transition-colors ${navButton}`}
         >
-          <Icon className="h-4 w-4" />
-          {label}
+          {/* Below sm only Home keeps its icon (it has no label there). */}
+          <Icon className={key === "home" ? "h-4 w-4" : "hidden sm:block h-4 w-4"} aria-hidden />
+          <span className={key === "home" ? "hidden sm:inline" : undefined}>{label}</span>
         </Link>
       ))}
     </nav>
