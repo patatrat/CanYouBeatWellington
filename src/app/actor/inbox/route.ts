@@ -1,4 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
+import { countInbox, type InboxOutcome } from '@/lib/inbox-stats';
+import { getTodaysNZTDate } from '@/lib/weather';
 import crypto from 'node:crypto';
 import { kv } from '@vercel/kv';
 import { verifySignature, signAndDeliver } from '@/lib/http-signatures';
@@ -321,6 +323,9 @@ export async function POST(req: NextRequest) {
     // Reported as 400 below, but only to a sender with a valid signature.
   }
 
+  // Tally who sent what, after the response has gone (lib/inbox-stats.ts).
+  const tally = (outcome: InboxOutcome) => after(() => countInbox(getTodaysNZTDate(), parsed, outcome));
+
   const deletedActor = selfDeletedActor(parsed);
   if (deletedActor) {
     try {
@@ -328,6 +333,7 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       console.error('Inbox: error handling account deletion:', (err as Error).message);
     }
+    tally('deleted-account');
     return new NextResponse(null, { status: 202 });
   }
 
@@ -336,10 +342,12 @@ export async function POST(req: NextRequest) {
     signerActorUrl = await verifySignature('POST', '/actor/inbox', headers, rawBody);
   } catch (err) {
     console.error('Inbox: signature rejected:', (err as Error).message);
+    tally('bad-signature');
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
   }
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    tally('bad-json');
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
   const activity = parsed as Record<string, unknown> & {
@@ -404,8 +412,10 @@ export async function POST(req: NextRequest) {
     // All other activity types (Update, etc.) are silently accepted per AP spec
   } catch (err) {
     console.error('Inbox: error processing activity:', (err as Error).message);
+    tally('error');
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 
+  tally('ok');
   return new NextResponse(null, { status: 202 });
 }
