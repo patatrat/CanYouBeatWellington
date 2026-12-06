@@ -16,7 +16,9 @@ export const metadata: Metadata = pageMetadata({
 
 // No DB call here, so this costs nothing in Neon compute. Hourly keeps the
 // hand at most an hour late after NZ midnight, same as the home page.
-export const revalidate = 3600;
+// The clock hand moves once a day. Rebuilt by the daily cron's
+// revalidatePath("/seasons"); the 24-hour window is a fallback.
+export const revalidate = 86400;
 
 const HAND_LENGTH = 440; // reaches just past the ring's inner edge (~431px)
 

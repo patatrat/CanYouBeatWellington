@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
 import { actorForHost } from '@/lib/ap-identity';
 import { wantsActivityJson, renderActorListHtml } from '@/lib/collection-html';
+import { cdnCache, AP_SHORT } from '@/lib/ap-cache';
 
 // Shaped to match what Mastodon's own followers collection actually looks
 // like (confirmed against a live example) — the top-level OrderedCollection
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
 
   if (!wantsActivityJson(req.headers.get('accept'))) {
     return new NextResponse(renderActorListHtml('Followers', followers), {
-      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      headers: { 'Content-Type': 'text/html; charset=utf-8', Vary: 'Accept', ...cdnCache(AP_SHORT) },
     });
   }
 
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
         partOf: collectionId,
         orderedItems: followers,
       },
-      { headers: { 'Content-Type': 'application/activity+json' } },
+      { headers: { 'Content-Type': 'application/activity+json', Vary: 'Accept', ...cdnCache(AP_SHORT) } },
     );
   }
 
@@ -61,6 +62,6 @@ export async function GET(req: NextRequest) {
       totalItems: followers.length,
       first: `${collectionId}?page=1`,
     },
-    { headers: { 'Content-Type': 'application/activity+json' } },
+    { headers: { 'Content-Type': 'application/activity+json', Vary: 'Accept', ...cdnCache(AP_SHORT) } },
   );
 }

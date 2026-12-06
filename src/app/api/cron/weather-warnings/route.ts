@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
 import { isBearerAuthorized } from '@/lib/auth';
 import { postToFollowers, retryFailedDeliveries } from '@/lib/ap-posting';
-import { getWellingtonWarnings } from '@/lib/weather-warnings';
+import { fetchWarningFeedLinks, warningsFromLinks } from '@/lib/weather-warnings';
+import { feedSignature, readWarningSnapshot, writeWarningSnapshot } from '@/lib/warning-snapshot';
 import { recordWarnings } from '@/lib/warning-history';
 import {
   planWarningPosts,
@@ -40,7 +41,26 @@ export async function GET(req: NextRequest) {
     return `failed: ${(err as Error).message}`;
   });
 
-  const warnings = await getWellingtonWarnings(new Date(), { fresh: true });
+  let links: string[];
+  try {
+    links = await fetchWarningFeedLinks(true);
+  } catch (err) {
+    console.error('Weather warnings unavailable:', err);
+    return NextResponse.json({ ok: true, skipped: 'feed unavailable', retries });
+  }
+
+  // MetService's list of alerts unchanged since the last finished run: there
+  // is nothing new to record or post, so skip the rest. The snapshot's
+  // warnings stay as they were; readers drop any that have since expired.
+  const now = new Date();
+  const signature = feedSignature(links);
+  const snapshot = await readWarningSnapshot();
+  if (snapshot && snapshot.feedSignature === signature) {
+    await writeWarningSnapshot({ ...snapshot, checkedAt: now.toISOString() });
+    return NextResponse.json({ ok: true, skipped: 'feed unchanged', retries });
+  }
+
+  const warnings = await warningsFromLinks(links, now);
   const ids = [...new Set(warnings.flatMap((w) => [w.id, ...w.references]))];
   const colours = ids.length ? await kv.mget<(string | null)[]>(...ids.map(postedKey)) : [];
   const posted = Object.fromEntries(ids.flatMap((id, i) => (colours[i] ? [[id, colours[i]]] : [])));
@@ -68,6 +88,7 @@ export async function GET(req: NextRequest) {
   }
 
   const results = [];
+  let allPosted = true;
   for (const { warning, kind } of plan.post) {
     // Claim the warning first, so two overlapping runs can't both post it.
     const claimed = await kv.set(postedKey(warning.id), warning.colourName, { ex: POSTED_TTL_SECONDS, nx: true });
@@ -82,11 +103,20 @@ export async function GET(req: NextRequest) {
     // followers" isn't a failure worth retrying.
     if (!result.posted && result.reason !== 'no followers') {
       await kv.del(postedKey(warning.id));
+      allPosted = false;
     } else {
       await markEvent(warning);
     }
     results.push({ headline: warning.headline, kind, ...result });
   }
+
+  // Save what the home page shows. Leave the signature empty if a post
+  // failed, so the next run redoes the work and retries it.
+  await writeWarningSnapshot({
+    feedSignature: allPosted ? signature : '',
+    warnings,
+    checkedAt: now.toISOString(),
+  });
 
   return NextResponse.json({
     ok: true,

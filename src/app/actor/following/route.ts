@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
 import { actorForHost } from '@/lib/ap-identity';
 import { wantsActivityJson, renderActorListHtml } from '@/lib/collection-html';
+import { cdnCache, AP_SHORT } from '@/lib/ap-cache';
 
 // Accounts this actor follows (not to be confused with actor/followers,
 // which is the reverse). Same paginated shape as followers/outbox — see
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
 
   if (!wantsActivityJson(req.headers.get('accept'))) {
     return new NextResponse(renderActorListHtml('Following', following), {
-      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      headers: { 'Content-Type': 'text/html; charset=utf-8', Vary: 'Accept', ...cdnCache(AP_SHORT) },
     });
   }
 
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
         partOf: collectionId,
         orderedItems: following,
       },
-      { headers: { 'Content-Type': 'application/activity+json' } },
+      { headers: { 'Content-Type': 'application/activity+json', Vary: 'Accept', ...cdnCache(AP_SHORT) } },
     );
   }
 
@@ -49,6 +50,6 @@ export async function GET(req: NextRequest) {
       totalItems: following.length,
       first: `${collectionId}?page=1`,
     },
-    { headers: { 'Content-Type': 'application/activity+json' } },
+    { headers: { 'Content-Type': 'application/activity+json', Vary: 'Accept', ...cdnCache(AP_SHORT) } },
   );
 }

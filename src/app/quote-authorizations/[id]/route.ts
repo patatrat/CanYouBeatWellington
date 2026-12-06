@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
+import { cdnCache, AP_IMMUTABLE } from '@/lib/ap-cache';
 
 // Serves a FEP-044f QuoteAuthorization minted in src/app/actor/inbox/route.ts
 // — other instances dereference this at any point after a quote is approved
@@ -20,5 +21,5 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Quote authorization not found' }, { status: 404 });
   }
 
-  return NextResponse.json(authorization, { headers: { 'Content-Type': 'application/activity+json' } });
+  return NextResponse.json(authorization, { headers: { 'Content-Type': 'application/activity+json', ...cdnCache(AP_IMMUTABLE) } });
 }

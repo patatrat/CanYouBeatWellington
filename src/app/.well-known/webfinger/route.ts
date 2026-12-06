@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { actorForWebfingerDomain, OLD_ACTOR, NEW_ACTOR, type ActorIdentity } from '@/lib/ap-identity';
+import { cdnCache, AP_LONG } from '@/lib/ap-cache';
 
 // Exported for unit testing — usernames in an acct: URI aren't guaranteed to
 // arrive in any particular case (someone searching "@canyoubeat@..." rather
@@ -48,6 +49,6 @@ export function GET(req: NextRequest) {
         },
       ],
     },
-    { headers: { 'Content-Type': 'application/jrd+json', ...CORS } },
+    { headers: { 'Content-Type': 'application/jrd+json', ...CORS, ...cdnCache(AP_LONG) } },
   );
 }

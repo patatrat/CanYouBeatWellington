@@ -3,8 +3,9 @@ import { getTodaysNZTDate } from "@/lib/weather";
 import { viewableWrappedYears } from "@/lib/wrapped-release";
 import SiteNav from "@/components/SiteNav";
 
-// Depends on today's date and the release env var, so never cache it.
-export const dynamic = "force-dynamic";
+// Cached for an hour rather than run on every nav click. The answer only
+// changes on a release day, and the daily cron refreshes it then too.
+export const revalidate = 3600;
 
 // /wrapped is what the nav links to. It goes to the most recent year this
 // deployment may show: on production the latest released year, on previews

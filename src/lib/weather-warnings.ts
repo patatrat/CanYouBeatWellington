@@ -178,21 +178,32 @@ const fetchText = async (url: string, fresh: boolean, revalidate = REVALIDATE_SE
   return res.text();
 };
 
+// The feed's list of current alert URLs. Throws on failure. The list is the
+// only part that changes: each alert's content is fixed under its id.
+export async function fetchWarningFeedLinks(fresh: boolean): Promise<string[]> {
+  const rss = await fetchText(FEED_URL, fresh);
+  return [...rss.matchAll(/<link>(https:\/\/alerts\.metservice\.com\/cap\/alert\?id=[^<]+)<\/link>/g)].map((m) =>
+    decodeEntities(m[1]),
+  );
+}
+
+// The Wellington warnings among those alerts, most severe first. An alert
+// that fails to fetch is skipped rather than failing the lot.
+export async function warningsFromLinks(links: string[], now = new Date()): Promise<WeatherWarning[]> {
+  const alerts = await Promise.allSettled(links.map((link) => fetchText(link, false, ALERT_REVALIDATE_SECONDS)));
+  const warnings = alerts
+    .filter((r): r is PromiseFulfilledResult<string> => r.status === "fulfilled")
+    .map((r) => parseWellingtonAlert(r.value, now))
+    .filter((w): w is WeatherWarning => w !== null);
+  return sortWarnings(warnings);
+}
+
 // Never throws: a MetService outage must not take the home page down with
 // it, so any failure just means no banner. `fresh` skips the fetch cache,
 // for the warning-posting cron, which shouldn't act on hour-old data.
 export async function getWellingtonWarnings(now = new Date(), { fresh = false } = {}): Promise<WeatherWarning[]> {
   try {
-    const rss = await fetchText(FEED_URL, fresh);
-    const links = [...rss.matchAll(/<link>(https:\/\/alerts\.metservice\.com\/cap\/alert\?id=[^<]+)<\/link>/g)].map(
-      (m) => decodeEntities(m[1]),
-    );
-    const alerts = await Promise.allSettled(links.map((link) => fetchText(link, false, ALERT_REVALIDATE_SECONDS)));
-    const warnings = alerts
-      .filter((r): r is PromiseFulfilledResult<string> => r.status === "fulfilled")
-      .map((r) => parseWellingtonAlert(r.value, now))
-      .filter((w): w is WeatherWarning => w !== null);
-    return sortWarnings(warnings);
+    return await warningsFromLinks(await fetchWarningFeedLinks(fresh), now);
   } catch (err) {
     console.error("Weather warnings unavailable:", err);
     return [];

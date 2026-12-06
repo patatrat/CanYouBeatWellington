@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
 import { actorForHost } from '@/lib/ap-identity';
+import { cdnCache, AP_SHORT } from '@/lib/ap-cache';
 
 // Same shape fix as actor/followers/route.ts — Mastodon's own collections
 // only put items on a separate OrderedCollectionPage fetch (via `first`),
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest) {
         partOf: collectionId,
         orderedItems: activities,
       },
-      { headers: { 'Content-Type': 'application/activity+json' } },
+      { headers: { 'Content-Type': 'application/activity+json', ...cdnCache(AP_SHORT) } },
     );
   }
 
@@ -44,6 +45,6 @@ export async function GET(req: NextRequest) {
       totalItems: activities.length,
       first: `${collectionId}?page=1`,
     },
-    { headers: { 'Content-Type': 'application/activity+json' } },
+    { headers: { 'Content-Type': 'application/activity+json', ...cdnCache(AP_SHORT) } },
   );
 }

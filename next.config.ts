@@ -15,6 +15,10 @@ export const OLD_DOMAIN_SOURCE =
   "/:path((?!(?:actor|\\.well-known/webfinger|notes|quote-authorizations)(?:/|$)).*)";
 
 const nextConfig: NextConfig = {
+  // The site never uses next/image, so switch the optimiser off: its
+  // /_next/image endpoint is on by default, costs CPU per call (and could be
+  // abused to burn it), and has had several security advisories.
+  images: { unoptimized: true },
   async redirects() {
     return [
       {

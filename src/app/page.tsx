@@ -26,7 +26,7 @@ import {
   getTodaysNZTDate,
   getHistoricalRecords,
 } from "@/lib/weather";
-import { getWellingtonWarnings } from "@/lib/weather-warnings";
+import { getCurrentWarnings } from "@/lib/warning-snapshot";
 import {
   getActiveSpecialDates,
   getSpecialDatesForRange,
@@ -85,7 +85,7 @@ export default async function HomePage() {
       getActiveSpecialDates(today),
       getHistoricalRecords(streakFrom, streakTo),
       getSpecialDatesForRange(streakFrom, streakTo),
-      getWellingtonWarnings(),
+      getCurrentWarnings(),
     ]);
   const special = pickPrimarySpecialDate(activeSpecialDates);
 

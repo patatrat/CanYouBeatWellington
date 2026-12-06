@@ -37,8 +37,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-// Same window as /history — the year's numbers only move once a day.
-export const revalidate = 3600;
+// The year's numbers only move once a day, when the daily cron stores the
+// day and calls revalidatePath for every Wrapped page; the 24-hour window is
+// a fallback. That cron also refreshes them on release day, so a year set to
+// go live by date appears after the ~10am run (a redeploy shows it at once).
+export const revalidate = 86400;
 
 // Stored history starts in 2020; anything outside that range (or not a
 // four-digit year at all) is a plain 404.

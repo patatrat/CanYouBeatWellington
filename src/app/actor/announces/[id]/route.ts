@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
+import { cdnCache, AP_IMMUTABLE } from '@/lib/ap-cache';
 
 // Serves an Announce (boost) sent by the admin boost route, so the activity
 // id resolves if a receiving instance dereferences it. Lives under /actor so
@@ -18,5 +19,5 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Announce not found' }, { status: 404 });
   }
 
-  return NextResponse.json(announce, { headers: { 'Content-Type': 'application/activity+json' } });
+  return NextResponse.json(announce, { headers: { 'Content-Type': 'application/activity+json', ...cdnCache(AP_IMMUTABLE) } });
 }

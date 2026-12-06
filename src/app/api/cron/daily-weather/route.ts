@@ -47,6 +47,10 @@ export async function GET(req: NextRequest) {
   // bad. Both pages rebuild on their next visit.
   revalidatePath('/');
   revalidatePath('/history');
+  // These rebuild once a day; this is the refresh.
+  revalidatePath('/seasons');
+  revalidatePath('/wrapped');
+  revalidatePath('/wrapped/[year]', 'page');
 
   if (!todayRecord) {
     return NextResponse.json({ ok: true, stored, retries, fanout: 'skipped — no record for today' });
