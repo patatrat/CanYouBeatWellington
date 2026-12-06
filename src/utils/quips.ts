@@ -459,7 +459,6 @@ export const pickStreakBrokenQuip = (
 // strong-wind pools; east/west or unknown directions add nothing.
 export const WIND_DIRECTION_QUIPS = {
   north: [
-    "The north wind doth blow, and we shall have snow. Wrong hemisphere. Just more wind.",
     "A howling northerly. Wellington's factory setting.",
     "Northerly gale. At least it's a warm one.",
     "Lovely day. Shame about the nor'wester.",
