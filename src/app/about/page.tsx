@@ -103,13 +103,20 @@ export default function AboutPage() {
             November) about 16%. That&apos;s not the app being harsh. That&apos;s Wellington being Wellington.
           </p>
 
-          <h2 className="text-xl font-bold text-gray-800 pt-4">Follow on the fediverse</h2>
+          <h2 className="text-xl font-bold text-gray-800 pt-4">Follow on the fediverse or Bluesky</h2>
           <p>
-            This site has a Fediverse account and posts a note whenever it&apos;s a good day,
-            nothing more, nothing less. Search for the handle below in Mastodon (or any other
-            ActivityPub-compatible app) and hit follow.
+            This site has a Fediverse account that posts whenever it&apos;s a good day, on the first
+            day of each season, and when MetService puts out an orange or red warning for Wellington.
+            Search for the handle below in Mastodon (or any other ActivityPub-compatible app) and hit follow.
           </p>
           <FediverseHandle />
+          <p>
+            On Bluesky? The same posts are bridged across as{" "}
+            <a href="https://bsky.app/profile/canyoubeat.canyoubeatwellington.nz.ap.brid.gy" data-umami-event="outbound_link" data-umami-event-link="bluesky_bridge" target="_blank" rel="noopener" className="text-amber-700 hover:text-amber-900 underline underline-offset-2 break-all">
+              @canyoubeat.canyoubeatwellington.nz.ap.brid.gy <ExternalLink className="inline-block w-3.5 h-3.5 ml-0.5" />
+            </a>
+            , via Bridgy Fed.
+          </p>
           <p>
             You can also add this site to your phone&apos;s home screen like an app — see the{" "}
             <a href="https://radomski.co.nz/blog/can-you-beat-wellington-on-your-mobile" data-umami-event="outbound_link" data-umami-event-link="blog_mobile_guide" target="_blank" rel="noopener" className="text-amber-700 hover:text-amber-900 underline underline-offset-2">
