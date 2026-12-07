@@ -31,6 +31,10 @@ export const feedSignature = (links: string[]): string =>
 export const inForce = (warnings: WeatherWarning[], now: Date): WeatherWarning[] =>
   warnings.filter((w) => new Date(w.expires) > now);
 
+// Whether the set of warnings differs (by id; a reissue gets a new id).
+export const warningIdsChanged = (before: WeatherWarning[], after: WeatherWarning[]): boolean =>
+  [...new Set(before.map((w) => w.id))].sort().join("\n") !== [...new Set(after.map((w) => w.id))].sort().join("\n");
+
 export async function readWarningSnapshot(): Promise<WarningSnapshot | null> {
   try {
     return (await kv.get<WarningSnapshot>(KEY)) ?? null;

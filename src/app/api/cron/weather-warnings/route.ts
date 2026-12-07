@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
+import { revalidatePath } from 'next/cache';
 import { isBearerAuthorized } from '@/lib/auth';
 import { postToFollowers, retryFailedDeliveries } from '@/lib/ap-posting';
 import { fetchWarningFeedLinks, warningsFromLinks } from '@/lib/weather-warnings';
-import { feedSignature, readWarningSnapshot, writeWarningSnapshot } from '@/lib/warning-snapshot';
+import { feedSignature, readWarningSnapshot, warningIdsChanged, writeWarningSnapshot } from '@/lib/warning-snapshot';
 import { recordWarnings } from '@/lib/warning-history';
 import {
   planWarningPosts,
@@ -118,8 +119,15 @@ export async function GET(req: NextRequest) {
     checkedAt: now.toISOString(),
   });
 
+  // Rebuild the home page when Wellington's warnings actually changed (the
+  // feed signature also changes for alerts elsewhere in NZ), so a new
+  // warning shows within this run rather than at the next hourly rebuild.
+  const homeRefreshed = warningIdsChanged(snapshot?.warnings ?? [], warnings);
+  if (homeRefreshed) revalidatePath('/');
+
   return NextResponse.json({
     ok: true,
+    homeRefreshed,
     warnings: warnings.map((w) => w.headline),
     posted: results,
     reissues: plan.record.map((w) => w.headline),

@@ -11,7 +11,7 @@ vi.mock("@vercel/kv", () => ({
 const live = vi.fn(async () => [] as WeatherWarning[]);
 vi.mock("../weather-warnings", () => ({ getWellingtonWarnings: () => live() }));
 
-const { feedSignature, inForce, getCurrentWarnings, writeWarningSnapshot } = await import("../warning-snapshot");
+const { feedSignature, inForce, warningIdsChanged, getCurrentWarnings, writeWarningSnapshot } = await import("../warning-snapshot");
 
 const warning = (id: string, expires: string) => ({ id, expires }) as WeatherWarning;
 const now = new Date("2026-12-06T12:00:00Z");
@@ -25,6 +25,14 @@ describe("warning snapshot", () => {
   it("fingerprints the feed regardless of order", () => {
     expect(feedSignature(["a", "b"])).toBe(feedSignature(["b", "a"]));
     expect(feedSignature(["a", "b"])).not.toBe(feedSignature(["a", "c"]));
+  });
+
+  it("spots a changed set of warnings, ignoring order", () => {
+    const a = warning("a", "x"), b = warning("b", "x"), c = warning("c", "x");
+    expect(warningIdsChanged([a, b], [b, a])).toBe(false);
+    expect(warningIdsChanged([a, b], [a, c])).toBe(true);
+    expect(warningIdsChanged([], [a])).toBe(true);
+    expect(warningIdsChanged([a], [])).toBe(true);
   });
 
   it("drops warnings that have expired", () => {
