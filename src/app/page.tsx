@@ -42,7 +42,7 @@ import VotingButtons from "@/components/VotingButtons";
 import ForecastStrip from "@/components/ForecastStrip";
 import SpecialDateEffect from "@/components/SpecialDateEffect";
 import SiteNav from "@/components/SiteNav";
-import WeatherWarnings from "@/components/WeatherWarnings";
+import WeatherWarnings, { WatchPills, isWatch } from "@/components/WeatherWarnings";
 
 // Widened from 600s (10min) to match /history's window — Neon's free tier
 // fixes the compute scale-to-zero delay at 5 minutes (not configurable
@@ -209,7 +209,7 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_JSON_LD) }} />
       <SpecialDateEffect effect={special?.effect ?? "none"} />
 
-      <SiteNav current="home" onDark={onDark} />
+      <SiteNav current="home" onDark={onDark} aside={warnings.some(isWatch) ? <WatchPills warnings={warnings} /> : undefined} />
 
       <div className="flex flex-col items-center flex-1 px-6 pt-6 pb-8 sm:pt-12">
         <WeatherWarnings warnings={warnings} />

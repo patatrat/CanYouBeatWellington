@@ -93,7 +93,7 @@ const VotingButtons = ({ date, agreeCount, disagreeCount, verdict, season }: Vot
   };
 
   return (
-    <div className="flex flex-col items-center mt-6">
+    <div className="flex flex-col items-center">
       <div className="flex justify-center gap-3">
         <Button
           variant="outline"
