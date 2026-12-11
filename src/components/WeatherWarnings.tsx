@@ -73,10 +73,10 @@ export const WatchPills = ({ warnings, now = new Date() }: { warnings: WeatherWa
   if (watches.length === 0) return null;
 
   return (
-    <section aria-label="Severe weather watches" className="flex flex-col items-center lg:items-start gap-2 max-w-full">
+    <section aria-label="Severe weather watches" className="flex flex-col items-center gap-2 max-w-full">
       {watches.map((w) => (
         <details key={w.id} className="group max-w-md text-gray-700">
-          <summary className="mx-auto lg:mx-0 flex w-fit max-w-full cursor-pointer list-none items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs shadow-sm [&::-webkit-details-marker]:hidden">
+          <summary className="mx-auto flex w-fit max-w-full cursor-pointer list-none items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs shadow-sm [&::-webkit-details-marker]:hidden">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
             <span>
               <span className="font-semibold">{w.headline}</span> {watchWhen(w, now)}

@@ -106,7 +106,13 @@ Only `canyoubeatwellington.nz` is tracked (`data-domains` in `layout.tsx`); stag
 ### Quip backlog — batched, not yet released
 Collecting quip ideas here as they come up instead of shipping each one as its own small release (previous sessions did several one-off quip PRs in a row — batching avoids the release-noise). Implement and ship together in one pass when there's a decent batch, then clear this section.
 
-Empty right now — the previous batch (general ALL_BAD quip, SNOW + FEELS_LIKE_COLD severity tiers, Christmas Day/New Year's Eve/New Year's Day scenario quips) shipped 2026-08-03, prompted by an actual snow shower and wanting the SNOW tier live before the next one. See Changelog for what went out.
+Ideas from Pat, 2026-12-12 (spelling tidied, song credits in the existing 🎵 style; not yet in `quips.ts`):
+- **Wind-only bad day on a Tuesday** (joins the wind-only pool, like `WEDNESDAY_BAD_QUIPS`): "🎵 Tuesday's gone 🎵 with the wind."
+- **Forecast with exactly one good day, by weekday** (same mechanism as `FORECAST_ONE_THURSDAY`, keyed on the good day's weekday):
+  - Monday: "The Boomtown Rats don't like Mondays. If the forecast holds, we do." / "A not-so-🎵 Blue Monday 🎵 on the horizon."
+  - Friday: "🎵 I've got Friday on my mind 🎵" / "🎵 Friday I'm in love 🎵"
+  - Saturday: "🎵 Saturday night's alright for fighting 🎵 And for enjoying the weather." (The song title is "Saturday Night's Alright (For Fighting)"; decide whether to keep "night" or go with Pat's shorter "Saturday's alright".)
+  - Sunday: "🎵 Easy like Sunday morning 🎵"
 
 ### Other scenario ideas floated, not yet drafted
 Brainstormed while adding the feels-like/snow tiers, no quip text written yet — free to draft any of these whenever, same batching process:

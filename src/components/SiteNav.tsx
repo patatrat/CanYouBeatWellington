@@ -13,8 +13,9 @@ interface SiteNavProps {
   // gradient (matariki/rugby) — About/History are always light, so this
   // defaults to false and only Home ever passes it through.
   onDark?: boolean;
-  // Extra content for the nav row (the home page's weather watches): to the
-  // left of the pills on wide screens, centred below them on narrower ones.
+  // Extra content for the nav row (the home page's weather watches): centred
+  // on the same line as the pills on wide screens (xl, where both fit
+  // without touching), centred below them on narrower ones.
   aside?: ReactNode;
 }
 
@@ -38,8 +39,10 @@ const SiteNav = ({ current, onDark = false, aside }: SiteNavProps) => {
     // icon there and the others drop theirs, and the row scrolls sideways rather than wrapping on the
     // narrowest screens. `first:ml-auto` right-aligns the row while still
     // letting it scroll (justify-end would cut off the first pill instead).
-    <div className="flex flex-col lg:flex-row lg:items-start gap-3 px-3 sm:px-5 pt-5">
-      <nav className="flex flex-nowrap gap-2 sm:gap-3 overflow-x-auto pb-1 lg:ml-auto">
+    <div
+      className={`flex flex-col gap-3 px-3 sm:px-5 pt-5 ${aside ? "xl:grid xl:grid-cols-[1fr_auto_1fr] xl:items-start" : ""}`}
+    >
+      <nav className="flex flex-nowrap gap-2 sm:gap-3 overflow-x-auto pb-1 xl:col-start-3 xl:row-start-1 xl:justify-self-end">
         {LINKS.filter((link) => link.key !== current).map(({ key, href, label, Icon }) => (
           <Link
             key={key}
@@ -53,7 +56,7 @@ const SiteNav = ({ current, onDark = false, aside }: SiteNavProps) => {
           </Link>
         ))}
       </nav>
-      {aside && <div className="lg:order-first lg:pt-1.5">{aside}</div>}
+      {aside && <div className="xl:col-start-2 xl:row-start-1 xl:pt-1.5">{aside}</div>}
     </div>
   );
 };
