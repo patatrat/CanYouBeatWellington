@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 import { addDays, format, parseISO, subDays } from "date-fns";
 import { getThresholds, getSeasonLabel, isGoodWeatherDay } from "@/utils/rulesStorage";
 import {
@@ -212,7 +211,7 @@ export default async function HomePage() {
 
       <SiteNav current="home" onDark={onDark} />
 
-      <div className="flex flex-col items-center justify-center flex-1 px-6 py-6">
+      <div className="flex flex-col items-center flex-1 px-6 pt-6 pb-8 sm:pt-12">
         <WeatherWarnings warnings={warnings} />
 
         {/* Special-date banner */}
@@ -239,7 +238,7 @@ export default async function HomePage() {
         {/* Season badge */}
         <Link
           href="/seasons"
-          className={`text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full mb-6 transition-colors ${
+          className={`text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full mb-4 transition-colors ${
             isShitsville ? "bg-slate-700 text-slate-100 hover:bg-slate-600" : "bg-amber-200 text-amber-800 hover:bg-amber-300"
           }`}
         >
@@ -247,9 +246,9 @@ export default async function HomePage() {
         </Link>
 
         {/* Question */}
-        <h1 className={`text-sm font-medium ${faintText} uppercase tracking-widest mb-2`}>
-          Can you beat Wellington today?
-        </h1>
+        {/* Not shown (the YES/NO answers it), but kept as the page's heading:
+            "can you beat wellington today" is the site's best search query. */}
+        <h1 className="sr-only">Can you beat Wellington today?</h1>
 
         {/* Verdict */}
         <p
@@ -285,7 +284,7 @@ export default async function HomePage() {
             label="Rain"
             value={`${(rainMet ? 0 : effectiveWeather.rain).toFixed(1)} mm`}
             meets={rainMet}
-            threshold="0 mm"
+            threshold={`≤ ${rules.maxRain} mm`}
             onDark={onDark}
           />
         </div>
@@ -305,17 +304,27 @@ export default async function HomePage() {
         {/* Forecast */}
         <ForecastStrip forecast={liveWeather.forecast} onDark={onDark} warnings={warnings} />
 
-        {/* Attribution */}
-        <p className={`text-xs ${faintText} text-center mt-5`}>
-          Updated {format(parseISO(liveWeather.timestamp), "PPP")} ·{" "}
-          <a
-            href={liveWeather.source}
-            target="_blank"
-            rel="noopener"
-            className={`${mutedHover} underline underline-offset-2`}
-          >
-            open-meteo.com <ExternalLink className="inline-block w-3 h-3 ml-0.5" />
+        {/* Credits. MetService's CC BY licence wants visible attribution
+            wherever its warnings are shown (banner and forecast outlines). */}
+        <p className={`text-xs ${faintText} text-center mt-6`}>
+          Weather:{" "}
+          <a href={liveWeather.source} target="_blank" rel="noopener" className={`${mutedHover} underline underline-offset-2`}>
+            Open-Meteo
           </a>
+          {warnings.length > 0 && (
+            <>
+              {" · "}Warnings:{" "}
+              <a
+                href="https://www.metservice.com/warnings/home"
+                target="_blank"
+                rel="noopener"
+                className={`${mutedHover} underline underline-offset-2`}
+              >
+                MetService
+              </a>{" "}
+              (CC BY 4.0)
+            </>
+          )}
         </p>
       </div>
     </div>

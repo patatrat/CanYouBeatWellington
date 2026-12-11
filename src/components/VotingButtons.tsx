@@ -94,34 +94,29 @@ const VotingButtons = ({ date, agreeCount, disagreeCount, verdict, season }: Vot
 
   return (
     <div className="flex flex-col items-center mt-6">
-      <div className="flex justify-center space-x-8">
-        <div className="flex flex-col items-center">
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={() => handleVote("agree")}
-            disabled={hasVoted || isPending}
-            className="mb-2 hover:bg-green-50 hover:border-green-300"
-            title="I agree with this assessment"
-          >
-            <ThumbsUp className="h-6 w-6 text-green-600" />
-          </Button>
-          <span className="text-sm font-medium text-green-600">{agree}</span>
-        </div>
-
-        <div className="flex flex-col items-center">
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={() => handleVote("disagree")}
-            disabled={hasVoted || isPending}
-            className="mb-2 hover:bg-red-50 hover:border-red-300"
-            title="I disagree with this assessment"
-          >
-            <ThumbsDown className="h-6 w-6 text-red-600" />
-          </Button>
-          <span className="text-sm font-medium text-red-600">{disagree}</span>
-        </div>
+      <div className="flex justify-center gap-3">
+        <Button
+          variant="outline"
+          onClick={() => handleVote("agree")}
+          disabled={hasVoted || isPending}
+          className="rounded-full gap-2 px-4 hover:bg-green-50 hover:border-green-300"
+          title="I agree with this assessment"
+          aria-label={`Agree (${agree})`}
+        >
+          <ThumbsUp className="h-5 w-5 text-green-600" />
+          <span className="text-sm font-semibold text-green-700 tabular-nums">{agree}</span>
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => handleVote("disagree")}
+          disabled={hasVoted || isPending}
+          className="rounded-full gap-2 px-4 hover:bg-red-50 hover:border-red-300"
+          title="I disagree with this assessment"
+          aria-label={`Disagree (${disagree})`}
+        >
+          <ThumbsDown className="h-5 w-5 text-red-600" />
+          <span className="text-sm font-semibold text-red-700 tabular-nums">{disagree}</span>
+        </Button>
       </div>
 
       {voteError && (

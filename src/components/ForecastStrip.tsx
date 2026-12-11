@@ -49,10 +49,7 @@ const ForecastStrip = ({ forecast, onDark = false, warnings = [] }: ForecastStri
   const summaryQuip = pickForecastSummary(goodDays.length, goodDays.length === 1 ? goodDays[0].dayOfWeek : null);
 
   return (
-    <div className="w-full max-w-sm mt-6">
-      <p className={`text-xs font-bold uppercase tracking-widest ${faintText} text-center mb-3`}>
-        Next {days.length} days
-      </p>
+    <div className="w-full max-w-sm mt-6" role="group" aria-label={`Next ${days.length} days`}>
 
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${days.length}, 1fr)` }}>
         {days.map((day, i) => (

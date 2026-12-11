@@ -21,7 +21,11 @@ const WeatherStat = ({ label, value, meets, threshold, onDark = false }: Weather
         <X className="h-5 w-5 text-red-400 flex-shrink-0" />
       )}
     </div>
-    {threshold && <p className={`text-xs ${onDark ? "text-slate-400" : "text-gray-400"}`}>{threshold}</p>}
+    {/* The rule only under a failed check, so the ✗ explains itself; the
+        full rules are on the About page. */}
+    {threshold && !meets && (
+      <p className={`text-xs ${onDark ? "text-slate-400" : "text-gray-400"}`}>needs {threshold}</p>
+    )}
   </div>
 );
 
