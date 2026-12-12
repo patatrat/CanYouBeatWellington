@@ -113,6 +113,7 @@ Ideas from Pat, 2026-12-12 (spelling tidied, song credits in the existing 🎵 s
   - Friday: "🎵 I've got Friday on my mind 🎵" / "🎵 Friday I'm in love 🎵"
   - Saturday: "🎵 Saturday night's alright for fighting 🎵 And for enjoying the weather." (The song title is "Saturday Night's Alright (For Fighting)"; decide whether to keep "night" or go with Pat's shorter "Saturday's alright".)
   - Sunday: "🎵 Easy like Sunday morning 🎵"
+- **Bad today, good tomorrow** (joins `TOMORROW_LOOKS_GOOD_QUIPS`, the verdict line that already fires when the forecast says tomorrow is good): "🎵 Tomorrow, tomorrow, I love ya, tomorrow! You're always a day away 🎵" (Annie). Added 2026-12-13.
 
 ### Other scenario ideas floated, not yet drafted
 Brainstormed while adding the feels-like/snow tiers, no quip text written yet — free to draft any of these whenever, same batching process:
