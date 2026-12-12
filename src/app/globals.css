@@ -29,3 +29,49 @@ body {
 .balloon {
   animation: balloon-rise 6s ease-in forwards;
 }
+
+/* The nav's Wrapped pill (SiteNav.tsx): a slowly shifting purple-pink
+   gradient with a twinkling sparkle. Dark enough throughout for white text.
+   Still for anyone who prefers reduced motion. */
+@keyframes wrapped-shimmer {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes wrapped-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.25) rotate(15deg);
+    opacity: 0.7;
+  }
+}
+
+.wrapped-pill {
+  background-image: linear-gradient(90deg, #6d28d9, #a21caf, #db2777, #4f46e5, #6d28d9);
+  background-size: 200% 100%;
+  animation: wrapped-shimmer 6s linear infinite;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.45);
+}
+
+.wrapped-pill:hover {
+  filter: brightness(1.1);
+}
+
+.wrapped-sparkle {
+  animation: wrapped-twinkle 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-pill,
+  .wrapped-sparkle {
+    animation: none;
+  }
+}
