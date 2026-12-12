@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { allowVoteFrom, clientAddress } from "@/lib/vote-rate-limit";
 import { castVote, type VoteType } from "@/lib/votes";
 import { getTodaysNZTDate } from "@/lib/weather";
 import { recordDisagreeReason } from "@/lib/vote-reasons";
@@ -19,6 +21,7 @@ export async function castVoteAction(date: string, type: VoteType, token: string
   if (!VALID_TYPES.includes(type)) throw new Error("Invalid vote type");
   if (typeof token !== "string" || !UUID_RE.test(token)) throw new Error("Invalid voter token");
   if (date !== getTodaysNZTDate()) throw new Error("Votes can only be cast for today");
+  if (!(await allowVoteFrom(clientAddress(await headers())))) throw new Error("Too many votes from this address");
   const result = await castVote(date, type, token);
   // The home page is cached for an hour, so without this its counts lag behind
   // the database. From a Server Action this also re-renders the voter's page.

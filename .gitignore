@@ -24,3 +24,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment files hold real secrets. Only the template is tracked.
+.env*
+!.env.example

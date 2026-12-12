@@ -1,0 +1,58 @@
+name: Dependabot auto-merge
+
+# Minor and patch updates from Dependabot merge themselves once CI passes;
+# majors get a comment and wait for a person. Runs on opened/reopened only,
+# so Dependabot's rebases don't repeat the comment.
+#
+# Auto-merge is only safe when merging needs a passing check, so this does
+# nothing unless the PR's target branch has a ruleset requiring a status
+# check AND the repo allows auto-merge. Until both are set, it comments
+# instead. (It reads rulesets, not classic branch protection: this repo
+# uses rulesets.)
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      BASE: ${{ github.event.pull_request.base.ref }}
+      REPO: ${{ github.repository }}
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ github.token }}
+
+      - id: guard
+        name: Check merging requires a passing check
+        run: |
+          required=$(gh api "repos/$REPO/rules/branches/$BASE" --jq '[.[] | select(.type == "required_status_checks")] | length')
+          allowed=$(gh api "repos/$REPO" --jq '.allow_auto_merge')
+          if [ "$required" -gt 0 ] && [ "$allowed" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Auto-merge minor and patch updates
+        if: steps.meta.outputs.update-type != 'version-update:semver-major' && steps.guard.outputs.ready == 'true'
+        run: gh pr merge --auto --squash "$PR_URL"
+
+      - name: Explain why it wasn't auto-merged
+        if: steps.meta.outputs.update-type != 'version-update:semver-major' && steps.guard.outputs.ready != 'true'
+        run: |
+          gh pr comment "$PR_URL" --body "Not auto-merged: \`$BASE\` doesn't require a passing check yet, or auto-merge is off for this repo. Merge by hand once CI is green."
+
+      - name: Comment on major updates
+        if: steps.meta.outputs.update-type == 'version-update:semver-major'
+        run: |
+          gh pr comment "$PR_URL" --body "Major version update: not auto-merged. Read the changelog and check that CI exercised it before merging."

@@ -311,9 +311,17 @@ async function handleSelfDelete(us: ActorIdentity, actorUrl: string) {
   await removeFollowerIfGone(us, actorUrl);
 }
 
+// Real activities are a few KB. Anything much bigger is refused before it's
+// parsed or signature-checked.
+const MAX_INBOX_BYTES = 256 * 1024;
+
 export async function POST(req: NextRequest) {
   const us = actorForHost(req.headers.get('host'));
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_INBOX_BYTES) {
+    return new NextResponse(null, { status: 413 });
+  }
   const rawBody = await req.text();
+  if (rawBody.length > MAX_INBOX_BYTES) return new NextResponse(null, { status: 413 });
   const headers = Object.fromEntries(req.headers.entries());
 
   let parsed: unknown = null;

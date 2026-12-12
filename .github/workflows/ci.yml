@@ -9,6 +9,10 @@ on:
 # Cancels a run the moment a newer commit on the same branch supersedes it —
 # without this, pushing a few commits in quick succession lets every run
 # finish even after a later one already makes it moot.
+# Read-only token: CI only checks code out and builds it.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -19,9 +23,9 @@ jobs:
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: '24'
           cache: 'npm'
@@ -40,14 +44,13 @@ jobs:
 
       - name: Build
         run: npm run build
+        # Only the database: / and /history prerender with real data.
+        # Nothing at build time needs the signing keys, KV or cron secret
+        # (Dependabot builds pass with the database alone), and keeping them
+        # out means a compromised dependency's build script can't read them.
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          AP_PUBLIC_KEY: ${{ secrets.AP_PUBLIC_KEY }}
-          AP_PRIVATE_KEY: ${{ secrets.AP_PRIVATE_KEY }}
-          KV_REST_API_URL: ${{ secrets.KV_REST_API_URL }}
-          KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
 
       # --omit=dev: scoped to production deps deliberately, not as a blanket
       # policy. GHSA-mh99-v99m-4gvg (brace-expansion DoS) currently has no
