@@ -50,14 +50,36 @@ function buildSignatureHeader(keyId: string, privateKeyPem: string, pairs: [stri
 // posts, which would otherwise stop their users following us at all: we
 // couldn't read their public key or their inbox. Falls back to an unsigned
 // request if our key isn't configured or won't sign.
-export async function fetchActivityJson(url: string): Promise<Response> {
+// Outbound fetches go to URLs that other servers (or inbox spam) choose:
+// actor and key URLs in incoming activities. Only public https hosts are
+// fetched: no plain http, IP literals, localhost or internal names, so a
+// crafted keyId can't point this server at anything private. Redirects are
+// followed by hand (a few hops) so every hop gets the same check, and
+// responses that declare themselves larger than an actor document should
+// ever be are refused before the body is read.
+const MAX_ACTIVITY_BYTES = 1_000_000;
+const MAX_REDIRECTS = 3;
+
+export function assertPublicHttpsUrl(raw: string | URL): URL {
+  const url = new URL(raw);
+  if (url.protocol !== 'https:') throw new Error(`Refusing non-https URL: ${url.href}`);
+  const host = url.hostname.toLowerCase();
+  const internal =
+    !host.includes('.') ||
+    host.startsWith('[') ||
+    /^[\d.]+$/.test(host) ||
+    ['.localhost', '.local', '.internal', '.lan', '.home.arpa'].some((suffix) => host.endsWith(suffix));
+  if (internal) throw new Error(`Refusing non-public host: ${host}`);
+  return url;
+}
+
+function signedGetHeaders(target: URL): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: 'application/activity+json, application/ld+json',
   };
   const privateKeyPem = process.env[NEW_ACTOR.privateKeyEnvVar];
   if (privateKeyPem) {
     try {
-      const target = new URL(url);
       const date = new Date().toUTCString();
       headers.Signature = buildSignatureHeader(NEW_ACTOR.keyId, privateKeyPem, [
         ['(request-target)', `get ${target.pathname}${target.search}`],
@@ -70,7 +92,31 @@ export async function fetchActivityJson(url: string): Promise<Response> {
       console.error('Could not sign outbound GET, sending unsigned:', (err as Error).message);
     }
   }
-  return fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
+  return headers;
+}
+
+// Signed GET of an ActivityPub document (actor, key, post). Signed as the
+// new actor so servers in authorized-fetch mode answer. Throws on a refused
+// URL, too many redirects or an oversized response, like it does on timeout.
+export async function fetchActivityJson(url: string): Promise<Response> {
+  let target = assertPublicHttpsUrl(url);
+  for (let hop = 0; ; hop++) {
+    const res = await fetch(target, {
+      headers: signedGetHeaders(target),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(10_000),
+    });
+    const location = res.headers.get('location');
+    if (res.status >= 300 && res.status < 400 && location) {
+      if (hop >= MAX_REDIRECTS) throw new Error(`Too many redirects fetching ${url}`);
+      target = assertPublicHttpsUrl(new URL(location, target));
+      continue;
+    }
+    if (Number(res.headers.get('content-length') ?? 0) > MAX_ACTIVITY_BYTES) {
+      throw new Error(`Response too large fetching ${target.href}`);
+    }
+    return res;
+  }
 }
 
 export interface SignerKey {
@@ -365,7 +411,7 @@ export async function signAndDeliver(
   const body = JSON.stringify(activity);
   const digest = `SHA-256=${crypto.createHash('sha256').update(body, 'utf8').digest('base64')}`;
   const date = new Date().toUTCString();
-  const url = new URL(inboxUrl);
+  const url = assertPublicHttpsUrl(inboxUrl);
 
   const signatureHeader = buildSignatureHeader(keyId, privateKeyPem, [
     ['(request-target)', `post ${url.pathname}${url.search}`],
@@ -384,6 +430,9 @@ export async function signAndDeliver(
       Signature: signatureHeader,
     },
     body,
+    // A redirect comes back as its 3xx status rather than re-sending the
+    // signed body somewhere else.
+    redirect: 'manual',
     signal: AbortSignal.timeout(10_000),
   });
 

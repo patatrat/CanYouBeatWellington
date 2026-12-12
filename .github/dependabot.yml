@@ -37,3 +37,20 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # Keeps the SHA-pinned actions in the workflows current. Same branch and
+  # grouping as npm: minor/patch together, each major on its own. (Only
+  # options valid for github-actions go here: e.g. cooldown's semver-* keys
+  # are npm-only and would silently stop Dependabot.)
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: staging
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
