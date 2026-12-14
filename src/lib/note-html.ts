@@ -14,10 +14,14 @@ function escapeHtml(s: string): string {
 // Plain text of a post's HTML, for link-preview descriptions. Exported for
 // unit testing.
 export function noteText(html: string): string {
-  return html
-    .replace(/<\/p>\s*<p>/gi, ' ')
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/<[^>]+>/g, '')
+  let text = html.replace(/<\/p>\s*<p>/gi, ' ').replace(/<br\s*\/?>/gi, ' ');
+  // Strip tags until none are left, so nested fragments like `<scr<b>ipt>`
+  // can't reassemble into a tag after one pass.
+  for (let previous = ''; previous !== text; ) {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, '');
+  }
+  return text
     .replace(/&#39;|&#x27;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&lt;/g, '<')

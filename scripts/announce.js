@@ -73,7 +73,7 @@ const OWN_DOMAINS = [OLD_ACTOR.domain, NEW_ACTOR.domain];
 function linkifyOwnDomains(escapedText) {
   let result = escapedText;
   for (const domain of OWN_DOMAINS) {
-    const pattern = new RegExp(`(?<!@)\\b${domain.replace(/\./g, '\\.')}\\b`, 'g');
+    const pattern = new RegExp(`(?<!@)\\b${domain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g');
     result = result.replace(
       pattern,
       `<a href="https://${domain}" rel="noopener" target="_blank">${domain}</a>`,
