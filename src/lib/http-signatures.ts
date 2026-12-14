@@ -320,7 +320,7 @@ export function parseMessageSignature(signatureInput: string, signatureHeader: s
   }
 
   const sig = signatureHeader.match(
-    new RegExp(`(?:^|,)\\s*${label.replace(/[.*]/g, '\\$&')}=:([A-Za-z0-9+/=]+):`),
+    new RegExp(`(?:^|,)\\s*${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}=:([A-Za-z0-9+/=]+):`),
   )?.[1];
   if (!sig) throw new Error('Malformed Signature header');
 

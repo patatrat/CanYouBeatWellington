@@ -66,6 +66,21 @@ describe("post pages", () => {
     );
   });
 
+  it("strips nested tag fragments that would reassemble after one pass", () => {
+    for (const input of ["<p>a<scr<b>ipt>alert(1)</scr<b>ipt>b</p>", "<<script>script>x", "<scr<script>ipt>x"]) {
+      expect(noteText(input)).not.toMatch(/<[a-z/!]/i);
+    }
+  });
+
+  it("never lets post text break out of the preview tags", () => {
+    const html = renderNoteHtml({
+      id: "https://canyoubeatwellington.nz/notes/x",
+      content: '<p>&lt;script&gt;alert(1)&lt;/script&gt; "quoted"</p>',
+    });
+    expect(html).not.toContain("<script>alert(1)");
+    expect(html).toContain("&lt;script&gt;alert(1)");
+  });
+
   it("renders the post, its NZ-time date and preview tags", () => {
     const html = renderNoteHtml({
       id: "https://canyoubeatwellington.nz/notes/2026-11-08",
