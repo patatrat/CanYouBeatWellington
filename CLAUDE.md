@@ -103,7 +103,7 @@ Known per-call CPU (Observability → Functions, Dec 2026): inbox POST ~50ms, ho
 - **Run `npm ci` before building or testing locally** after pulling dependency changes. A stale `node_modules` produces errors that aren't real.
 - **Actions are pinned to commit SHAs** with a version comment. Every workflow declares its own `permissions` (repo default is read-only). CI's build gets only `DATABASE_URL`/`DATABASE_URL_UNPOOLED`; nothing at build time needs the signing keys, KV or cron secret.
 - **Dependabot runs see only Dependabot secrets** (the `dependabot-ci` Neon branch), never Actions secrets.
-- **Vitest 5 (PR #58) fails** because test files import modules that touch `@vercel/kv`, which throws without `KV_REST_API_*` env. It needs dummy KV env in the test setup or mocks before it can land.
+- **Tests get dummy KV env** (`vitest.config.ts` `test.env`, on an unresolvable `.invalid` host): `@vercel/kv` throws at first touch without `KV_REST_API_*`, and Vitest 5 touches module exports while loading test files. Tests that need KV still mock it.
 - **Outbound ActivityPub fetches** (`fetchActivityJson()`, `signAndDeliver()`) only go to public `https` hosts, never IP literals, localhost or internal names, and follow at most 3 redirects, checking each hop. Responses declaring over 1 MB are refused. The inbox refuses bodies over 256 KB.
 - **Votes are rate-limited** to 20 per address per hour (`src/lib/vote-rate-limit.ts`, KV, keyed by a hash of the IP), since a script can mint voter tokens freely.
 - **Stale override:** `overrides["minimatch@10.2.5"]` in `package.json` no longer matches anything (typescript-eslint now uses minimatch 11). Harmless; drop it in a dependency pass.
