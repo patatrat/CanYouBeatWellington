@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { format, parseISO } from "date-fns";
@@ -59,9 +60,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const today = getTodaysNZTDate();
   if (year === null || !canViewWrapped(year, today)) return {};
   return {
-    title: `Wellington Wrapped ${year} | Can You Beat Wellington?`,
-    description: `A year of Wellington weather, judged: every good day, bad day and windy day of ${year}.`,
-    alternates: { canonical: `/wrapped/${year}` },
+    // Its own share tags too: without them a shared link previews as the
+    // home page (Next replaces the layout's openGraph rather than merging).
+    ...pageMetadata({
+      title: `Wellington Wrapped ${year} | Can You Beat Wellington?`,
+      description: `A year of Wellington weather, judged: every good day, bad day and windy day of ${year}.`,
+      path: `/wrapped/${year}`,
+    }),
     // Drafts are never indexed, wherever they're viewed.
     robots: isWrappedReleased(year, today) ? undefined : { index: false, follow: false },
   };
