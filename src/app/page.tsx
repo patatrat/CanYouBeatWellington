@@ -40,6 +40,7 @@ import { SPECIAL_BACKGROUNDS } from "@/utils/specialBackgrounds";
 import WeatherStat from "@/components/WeatherStat";
 import VotingButtons from "@/components/VotingButtons";
 import ForecastStrip from "@/components/ForecastStrip";
+import { forecastHighlightsByDate } from "@/utils/forecastHighlights";
 import SpecialDateEffect from "@/components/SpecialDateEffect";
 import SiteNav from "@/components/SiteNav";
 import WeatherWarnings, { WatchPills, isWatch } from "@/components/WeatherWarnings";
@@ -77,7 +78,11 @@ export default async function HomePage() {
   // are tiny.
   const streakFrom = format(subDays(parseISO(today), 90), "yyyy-MM-dd");
   const streakTo = format(subDays(parseISO(today), 1), "yyyy-MM-dd");
-  const [todaysRecord, liveWeather, activeSpecialDates, precedingRecords, precedingSpecialDates, warnings] =
+  // Special dates over the forecast strip's days (tomorrow to a week out),
+  // for its Christmas/New Year icons.
+  const forecastFrom = format(addDays(parseISO(today), 1), "yyyy-MM-dd");
+  const forecastTo = format(addDays(parseISO(today), 7), "yyyy-MM-dd");
+  const [todaysRecord, liveWeather, activeSpecialDates, precedingRecords, precedingSpecialDates, warnings, forecastSpecialDates] =
     await Promise.all([
       getTodaysRecord(),
       fetchLiveWeather(),
@@ -85,6 +90,7 @@ export default async function HomePage() {
       getHistoricalRecords(streakFrom, streakTo),
       getSpecialDatesForRange(streakFrom, streakTo),
       getCurrentWarnings(),
+      getSpecialDatesForRange(forecastFrom, forecastTo),
     ]);
   const special = pickPrimarySpecialDate(activeSpecialDates);
 
@@ -302,7 +308,12 @@ export default async function HomePage() {
         )}
 
         {/* Forecast */}
-        <ForecastStrip forecast={liveWeather.forecast} onDark={onDark} warnings={warnings} />
+        <ForecastStrip
+          forecast={liveWeather.forecast}
+          onDark={onDark}
+          warnings={warnings}
+          highlights={forecastHighlightsByDate(forecastSpecialDates, liveWeather.forecast.map((d) => d.date))}
+        />
 
         {/* Credits. MetService's CC BY licence wants visible attribution
             wherever its warnings are shown (banner and forecast outlines). */}

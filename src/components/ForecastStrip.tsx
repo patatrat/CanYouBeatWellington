@@ -3,6 +3,7 @@ import { getThresholds } from "@/utils/rulesStorage";
 import { pickForecastSummary } from "@/utils/quips";
 import type { ForecastDay } from "@/lib/weather";
 import { warningForDay, type WeatherWarning } from "@/lib/weather-warnings";
+import { pickForecastHighlightLine, type ForecastHighlight } from "@/utils/forecastHighlights";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -15,9 +16,13 @@ interface ForecastStripProps {
   // MetService warnings — a day any of them touches gets outlined in the
   // most severe one's colour.
   warnings?: WeatherWarning[];
+  // Festive days (Christmas, New Year) by date: an icon replaces the weekday,
+  // and the first one in the strip gets its own line in place of the usual
+  // forecast summary.
+  highlights?: Record<string, ForecastHighlight>;
 }
 
-const ForecastStrip = ({ forecast, onDark = false, warnings = [] }: ForecastStripProps) => {
+const ForecastStrip = ({ forecast, onDark = false, warnings = [], highlights = {} }: ForecastStripProps) => {
   if (!forecast?.length) return null;
   const faintText = onDark ? "text-slate-400" : "text-gray-400";
 
@@ -37,6 +42,9 @@ const ForecastStrip = ({ forecast, onDark = false, warnings = [] }: ForecastStri
 
     return {
       dayName: DAY_NAMES[date.getDay()],
+      dayOfMonth: date.getDate(),
+      highlight: highlights[day.date],
+      checks: { tempMet, windMet, rainMet },
       dayOfWeek: date.getDay(),
       temp: day.temperature.toFixed(0),
       good,
@@ -46,7 +54,10 @@ const ForecastStrip = ({ forecast, onDark = false, warnings = [] }: ForecastStri
   });
 
   const goodDays = days.filter((d) => d.good);
-  const summaryQuip = pickForecastSummary(goodDays.length, goodDays.length === 1 ? goodDays[0].dayOfWeek : null);
+  const festive = days.find((d) => d.highlight);
+  const summaryQuip = festive?.highlight
+    ? pickForecastHighlightLine(festive.highlight, festive.good, festive.checks)
+    : pickForecastSummary(goodDays.length, goodDays.length === 1 ? goodDays[0].dayOfWeek : null);
 
   return (
     <div className="w-full max-w-sm mt-6" role="group" aria-label={`Next ${days.length} days`}>
@@ -59,13 +70,18 @@ const ForecastStrip = ({ forecast, onDark = false, warnings = [] }: ForecastStri
               day.good ? "bg-green-100/70 text-green-800" : "bg-gray-200/60 text-gray-500"
             }`}
             style={day.warning ? { boxShadow: `inset 0 0 0 2px ${day.warning.colour}` } : undefined}
-            title={[day.good ? "Good day!" : `Fails: ${day.failures.join(", ")}`, day.warning?.headline]
+            title={[day.highlight?.name, day.good ? "Good day!" : `Fails: ${day.failures.join(", ")}`, day.warning?.headline]
               .filter(Boolean)
               .join(" · ")}
           >
-            <span className="text-[10px] font-semibold uppercase tracking-wide leading-none mb-1">
-              {day.dayName}
+            <span className="text-[10px] font-semibold uppercase tracking-wide leading-none whitespace-nowrap">
+              {day.highlight ? (
+                <span role="img" aria-label={day.highlight.name} className="text-sm leading-[10px]">{day.highlight.icon}</span>
+              ) : (
+                day.dayName
+              )}
             </span>
+            <span className="text-[10px] leading-none mt-0.5 mb-1 opacity-70">{day.dayOfMonth}</span>
             <span className={`text-base font-black leading-none ${day.good ? "text-green-600" : "text-gray-400"}`}>
               {day.good ? "✓" : "✗"}
             </span>

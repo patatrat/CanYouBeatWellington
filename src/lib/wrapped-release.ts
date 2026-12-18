@@ -1,8 +1,8 @@
 // Release rules for /wrapped/[year].
 //
-// Wrapped launches on New Year's Eve 2026 with every year on record at once
-// (2020–2026). After that, each year goes live on its own 31 December, NZ
-// time, with no manual step. Until a year is live it 404s on Vercel
+// Wrapped launches on 19 December 2026 with every year on record at once
+// (2020–2026; 2026 shows the year so far and fills in daily). After that,
+// each year goes live on its own 31 December, NZ time, with no manual step. Until a year is live it 404s on Vercel
 // production exactly like a URL that doesn't exist; locally and on preview
 // deployments (the `staging` branch) every year renders as a draft, so it
 // can be reviewed first.
@@ -13,14 +13,15 @@
 
 // Stored history starts here.
 export const FIRST_WRAPPED_YEAR = 2020;
-export const WRAPPED_LAUNCH_DATE = "2026-12-31";
+// Launched early, on a forecast good day, rather than on New Year's Eve.
+export const WRAPPED_LAUNCH_DATE = "2026-12-19";
+const LAUNCH_YEAR = Number(WRAPPED_LAUNCH_DATE.slice(0, 4));
 
 type Env = Record<string, string | undefined>;
 
 // `today` is an NZ calendar date, YYYY-MM-DD (getTodaysNZTDate()).
 export function wrappedReleaseDate(year: number): string {
-  const yearEnd = `${year}-12-31`;
-  return yearEnd > WRAPPED_LAUNCH_DATE ? yearEnd : WRAPPED_LAUNCH_DATE;
+  return year <= LAUNCH_YEAR ? WRAPPED_LAUNCH_DATE : `${year}-12-31`;
 }
 
 export function isWrappedReleased(year: number, today: string, env: Env = process.env): boolean {
