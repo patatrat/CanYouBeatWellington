@@ -1,6 +1,7 @@
 import { kv } from "@vercel/kv";
 import { signAndDeliver, fetchActivityJson } from "./http-signatures";
 import { NEW_ACTOR, OLD_ACTOR, type ActorIdentity } from "./ap-identity";
+import type { PostImage } from "./announcement";
 
 // Daily posting now targets the new actor — switched over once the Move
 // completed and the old actor's followers had migrated (see CLAUDE.md's
@@ -281,6 +282,7 @@ export async function postToFollowers(
   htmlContent: string,
   noteIdSuffix: string,
   hashtags: string[] = [],
+  image?: PostImage,
 ): Promise<PostResult> {
   const privateKeyPem = process.env[NEW_ACTOR.privateKeyEnvVar];
   if (!privateKeyPem) return { posted: false, reason: `${NEW_ACTOR.privateKeyEnvVar} not set` };
@@ -306,6 +308,7 @@ export async function postToFollowers(
     to: ["https://www.w3.org/ns/activitystreams#Public"],
     cc: [`${ACTOR_ID}/followers`],
     tag: hashtags.map((name) => ({ type: "Hashtag", name: `#${name}` })),
+    ...(image ? { attachment: [image] } : {}),
     // "A link to a representation of this object" — what Mastodon's "open
     // original page" opens. The note's own URL serves a page to browsers
     // (see notes/[id]/route.ts), so each post has its own permalink.

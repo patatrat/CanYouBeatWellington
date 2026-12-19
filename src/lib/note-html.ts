@@ -35,6 +35,7 @@ export interface NoteForPage {
   id: string;
   content: string;
   published?: string;
+  attachment?: { url: string; name?: string }[];
 }
 
 const SITE = 'https://canyoubeatwellington.nz';
@@ -55,6 +56,7 @@ export function renderNoteHtml(note: NoteForPage): string {
         }).format(date)
       : '';
   const title = 'Can You Beat Wellington?';
+  const image = note.attachment?.[0];
 
   return `<!doctype html>
 <html lang="en">
@@ -71,7 +73,7 @@ export function renderNoteHtml(note: NoteForPage): string {
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:url" content="${escapeHtml(note.id)}">
-<meta property="og:image" content="${SITE}/canyoubeatwellington_og_image.jpg">
+<meta property="og:image" content="${escapeHtml(image?.url ?? `${SITE}/canyoubeatwellington_og_image.jpg`)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="fediverse:creator" content="@CanYouBeat@canyoubeatwellington.nz">
 <style>
@@ -85,6 +87,7 @@ export function renderNoteHtml(note: NoteForPage): string {
   header strong { display: block; }
   header span, time, footer { color: var(--muted); font-size: 0.875rem; }
   .content { font-size: 1.125rem; }
+  .photo { display: block; width: 100%; height: auto; border-radius: 0.5rem; margin-bottom: 0.75rem; }
   .content p { margin: 0 0 0.75rem; }
   a { color: var(--link); }
   footer { margin-top: 1.25rem; text-align: center; }
@@ -98,6 +101,7 @@ export function renderNoteHtml(note: NoteForPage): string {
       <div><strong>${title}</strong><span>@CanYouBeat@canyoubeatwellington.nz</span></div>
     </header>
     <div class="content">${note.content}</div>
+    ${image ? `<img class="photo" src="${escapeHtml(image.url)}" alt="${escapeHtml(image.name ?? '')}">` : ''}
     ${when ? `<time datetime="${escapeHtml(note.published ?? '')}">${escapeHtml(when)}</time>` : ''}
   </article>
   <footer><a href="${SITE}">Can you beat Wellington today?</a></footer>

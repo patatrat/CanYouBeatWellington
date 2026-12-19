@@ -7,14 +7,19 @@ on:
         description: 'Message to post. Use \n for a line break, \n\n for a paragraph break.'
         required: true
         type: string
-      actor:
-        description: 'Which actor to post as'
+      image:
+        description: 'Optional image already on the site, e.g. /announce/wrapped-2026.png'
         required: false
-        type: choice
-        options:
-          - old
-          - new
-        default: new
+        type: string
+      image_alt:
+        description: 'Alt text for the image (required with an image)'
+        required: false
+        type: string
+      send:
+        description: 'Send it for real. Unticked, it only prints a preview'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,12 +40,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Deliver announcement to all followers
+      - name: Preview or send
         env:
-          AP_PRIVATE_KEY: ${{ secrets.AP_PRIVATE_KEY }}
           AP_PRIVATE_KEY_NEW: ${{ secrets.AP_PRIVATE_KEY_NEW }}
           KV_REST_API_URL: ${{ secrets.KV_REST_API_URL }}
           KV_REST_API_TOKEN: ${{ secrets.KV_REST_API_TOKEN }}
           NOTE_CONTENT: ${{ inputs.message }}
-          TARGET_ACTOR: ${{ inputs.actor }}
-        run: node scripts/announce.js
+          IMAGE_PATH: ${{ inputs.image }}
+          IMAGE_ALT: ${{ inputs.image_alt }}
+          SEND: ${{ inputs.send }}
+        run: npx --no-install jiti scripts/announce.js
