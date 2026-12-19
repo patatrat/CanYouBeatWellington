@@ -95,16 +95,21 @@ export default function WrappedBarChart({ bars, caption, marker }: WrappedBarCha
         ) : null}
       </svg>
       <figcaption className="sr-only">{caption}</figcaption>
-      <table className="sr-only">
-        <tbody>
-          {bars.map((bar) => (
-            <tr key={bar.label}>
-              <th scope="row">{bar.label}</th>
-              <td>{bar.tooltip}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* sr-only goes on a wrapper, never on the table itself: a table
+          ignores the 1px width and overflow:hidden, so its nowrap rows kept
+          their full width and pushed the page wider than a phone screen. */}
+      <div className="sr-only">
+        <table>
+          <tbody>
+            {bars.map((bar) => (
+              <tr key={bar.label}>
+                <th scope="row">{bar.label}</th>
+                <td>{bar.tooltip}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

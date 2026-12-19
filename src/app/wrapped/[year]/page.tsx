@@ -209,7 +209,10 @@ export default async function WrappedPage({ params }: Params) {
   const topReason = s.votes.byReason[0];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white">
+    // overflow-x-clip is a guard: nothing should be wider than the screen,
+    // but if something is, it's cut off instead of showing the white page
+    // behind. clip (not hidden) keeps the draft banner's sticky working.
+    <div className="min-h-screen overflow-x-clip bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white">
       {!released ? (
         <div className="sticky top-0 z-10 bg-yellow-300 text-gray-900 text-center text-sm font-semibold px-4 py-2">
           Draft preview. Goes live on {format(parseISO(wrappedReleaseDate(year)), "d MMMM yyyy")}.
