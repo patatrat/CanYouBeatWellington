@@ -278,7 +278,7 @@ export default async function WrappedPage({ params }: Params) {
                 {s.longestBadStreak ? (
                   <div className="mb-8">
                     <p className="text-4xl font-black mb-2">{s.longestBadStreak.length}</p>
-                    <p className="text-lg font-semibold">bad days in a row, the longest drought.</p>
+                    <p className="text-lg font-semibold">days in a row, the longest deluge of bad days.</p>
                     <p className="text-indigo-100">{streakRange(s.longestBadStreak)}.</p>
                   </div>
                 ) : null}

@@ -52,6 +52,14 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
 
+      # Opens every page at phone widths and fails if one scrolls sideways.
+      # The database is for any page the built site renders on request.
+      - name: Phone width
+        run: npm run check:phone
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+
       # --omit=dev: scoped to production deps deliberately, not as a blanket
       # policy. GHSA-mh99-v99m-4gvg (brace-expansion DoS) currently has no
       # fix compatible with the old minimatch@2-3.x line that ESLint's own

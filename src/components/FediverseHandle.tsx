@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
-const HANDLE = "@CanYouBeat@canyoubeatwellington.nz";
+const USERNAME = "@CanYouBeat";
+const DOMAIN = "@canyoubeatwellington.nz";
+const HANDLE = USERNAME + DOMAIN;
 
 const FediverseHandle = () => {
   const [copied, setCopied] = useState(false);
@@ -19,7 +21,10 @@ const FediverseHandle = () => {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <code className="block w-fit bg-amber-100 text-amber-900 px-3 py-1.5 rounded text-sm font-mono select-all">
-        {HANDLE}
+        {/* On the narrowest phones it breaks between the two halves. */}
+        {USERNAME}
+        <wbr />
+        {DOMAIN}
       </code>
       <button
         type="button"
