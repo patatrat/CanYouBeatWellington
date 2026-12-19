@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "check:cached": "node scripts/check-cached-pages.mjs",
     "check:phone": "node scripts/check-phone-width.mjs"
   },
   "dependencies": {

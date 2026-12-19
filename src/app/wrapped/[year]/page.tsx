@@ -44,6 +44,13 @@ import {
 // go live by date appears after the ~10am run (a redeploy shows it at once).
 export const revalidate = 86400;
 
+// Needed for any caching at all: without it Next ignores `revalidate` on a
+// [param] page and renders it for every visitor. These years are built with
+// the site; any other is built on its first visit, then cached the same way.
+export function generateStaticParams() {
+  return viewableWrappedYears(getTodaysNZTDate()).map((year) => ({ year: String(year) }));
+}
+
 // Stored history starts in 2020; anything outside that range (or not a
 // four-digit year at all) is a plain 404.
 const parseYear = (raw: string): number | null => {

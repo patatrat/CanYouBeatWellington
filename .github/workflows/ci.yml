@@ -52,6 +52,11 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
 
+      # Fails if a page would run the server on every visit (Vercel's free
+      # CPU allowance is shared; see "Hosting budget" in CLAUDE.md).
+      - name: Cached pages
+        run: npm run check:cached
+
       # Opens every page at phone widths and fails if one scrolls sideways.
       # The database is for any page the built site renders on request.
       - name: Phone width
