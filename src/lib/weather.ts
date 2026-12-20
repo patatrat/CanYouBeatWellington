@@ -50,6 +50,19 @@ const RECORD_COLUMNS = `
 export const getTodaysNZTDate = (): string =>
   new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Auckland" });
 
+// Vercel's Hobby plan may run the 21:30 UTC daily cron at any point in that hour.
+const DAILY_CRON_EARLIEST_UTC = "21:00:00Z";
+
+// True from NZ midnight until the daily cron may have run (9–10am NZ time).
+// Until then today's row only holds whatever forecast the first page rebuild
+// after midnight saw, so the home page keeps it up to date. From then on the
+// cron's figures stand for the day, matching what was posted.
+export const isBeforeDailyUpdate = (today: string, now: Date = new Date()): boolean => {
+  const cron = new Date(`${today}T${DAILY_CRON_EARLIEST_UTC}`);
+  cron.setUTCDate(cron.getUTCDate() - 1); // NZ's morning is still the previous UTC day
+  return now < cron;
+};
+
 export async function getTodaysRecord(): Promise<DailyWeatherRecord | null> {
   const date = getTodaysNZTDate();
   const rows = await sql`

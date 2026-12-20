@@ -15,6 +15,7 @@ const {
   getAllHistoricalRecords,
   upsertWeatherRecord,
   fetchLiveWeather,
+  isBeforeDailyUpdate,
   fetchAndStoreBatch,
 } = await import('../weather');
 
@@ -105,6 +106,19 @@ const validOpenMeteoResponse = (days = 7) => ({
     wind_speed_10m: hourlyOf(days, 10),
     apparent_temperature: hourlyOf(days, 8),
   },
+});
+
+describe('isBeforeDailyUpdate', () => {
+  it('is true from NZ midnight until the daily cron may run, in summer and winter time', () => {
+    // NZDT: midnight is 11:00 UTC the day before
+    expect(isBeforeDailyUpdate('2026-12-21', new Date('2026-12-20T11:00:00Z'))).toBe(true);
+    expect(isBeforeDailyUpdate('2026-12-21', new Date('2026-12-20T18:14:00Z'))).toBe(true);
+    expect(isBeforeDailyUpdate('2026-12-21', new Date('2026-12-20T21:00:00Z'))).toBe(false);
+    expect(isBeforeDailyUpdate('2026-12-21', new Date('2026-12-21T10:59:00Z'))).toBe(false);
+    // NZST: midnight is 12:00 UTC, across a month boundary
+    expect(isBeforeDailyUpdate('2026-07-01', new Date('2026-06-30T12:00:00Z'))).toBe(true);
+    expect(isBeforeDailyUpdate('2026-07-01', new Date('2026-07-01T02:00:00Z'))).toBe(false);
+  });
 });
 
 describe('fetchLiveWeather', () => {

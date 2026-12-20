@@ -21,6 +21,7 @@ import {
 import {
   getTodaysRecord,
   fetchLiveWeather,
+  isBeforeDailyUpdate,
   upsertWeatherRecord,
   getTodaysNZTDate,
   getHistoricalRecords,
@@ -95,11 +96,21 @@ export default async function HomePage() {
   const special = pickPrimarySpecialDate(activeSpecialDates);
 
   // Seed today's row as soon as it's known so voting has something to attach
-  // to before the daily cron runs — the cron will overwrite with the final
-  // full-day reading later. ON CONFLICT DO UPDATE makes this idempotent.
-  const record =
-    todaysRecord ??
-    (await (async () => {
+  // to before the daily cron runs, and keep it on the latest forecast until
+  // then. Without that the midnight forecast stuck until mid-morning. The cron
+  // overwrites it later. ON CONFLICT DO UPDATE never touches the votes.
+  const savedIsCurrent =
+    todaysRecord !== null &&
+    (todaysRecord.date !== liveWeather.timestamp ||
+      !isBeforeDailyUpdate(today) ||
+      (todaysRecord.temperature === liveWeather.temperature &&
+        todaysRecord.wind_speed === liveWeather.windSpeed &&
+        todaysRecord.rain === liveWeather.rain &&
+        todaysRecord.feels_like === liveWeather.feelsLike &&
+        todaysRecord.snowfall === liveWeather.snowfall));
+  const record = savedIsCurrent
+    ? todaysRecord
+    : await (async () => {
       await upsertWeatherRecord({
         date: liveWeather.timestamp,
         temperature: liveWeather.temperature,
@@ -112,11 +123,10 @@ export default async function HomePage() {
         sunniness: liveWeather.sunniness,
       });
       return getTodaysRecord();
-    })());
+    })();
 
-  // Prefer the cron-written record for the verdict when it exists — it
-  // captures the full daytime window, whereas the live Open-Meteo fetch may
-  // reflect a partially-elapsed day. feels_like/snowfall are nullable on
+  // Prefer the saved record for the verdict when it exists: once the cron has
+  // written it, it's what was posted, and it doesn't change during the day. feels_like/snowfall are nullable on
   // older rows (added after the column existed) — 0 is a safe fallback for
   // both, since it just means "no snow" / "no extra chill" gets assumed.
   const effectiveWeather = record
