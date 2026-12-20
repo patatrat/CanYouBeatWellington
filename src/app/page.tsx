@@ -95,55 +95,47 @@ export default async function HomePage() {
     ]);
   const special = pickPrimarySpecialDate(activeSpecialDates);
 
-  // Seed today's row as soon as it's known so voting has something to attach
-  // to before the daily cron runs, and keep it on the latest forecast until
-  // then. Without that the midnight forecast stuck until mid-morning. The cron
-  // overwrites it later. ON CONFLICT DO UPDATE never touches the votes.
-  const savedIsCurrent =
-    todaysRecord !== null &&
-    (todaysRecord.date !== liveWeather.timestamp ||
-      !isBeforeDailyUpdate(today) ||
-      (todaysRecord.temperature === liveWeather.temperature &&
-        todaysRecord.wind_speed === liveWeather.windSpeed &&
-        todaysRecord.rain === liveWeather.rain &&
-        todaysRecord.feels_like === liveWeather.feelsLike &&
-        todaysRecord.snowfall === liveWeather.snowfall));
-  const record = savedIsCurrent
-    ? todaysRecord
-    : await (async () => {
-      await upsertWeatherRecord({
-        date: liveWeather.timestamp,
-        temperature: liveWeather.temperature,
-        wind_speed: liveWeather.windSpeed,
-        rain: liveWeather.rain,
-        feels_like: liveWeather.feelsLike,
-        snowfall: liveWeather.snowfall,
-        wind_direction: liveWeather.windDirection,
-        feels_like_max: liveWeather.feelsLikeMax,
-        sunniness: liveWeather.sunniness,
-      });
-      return getTodaysRecord();
-    })();
+  // Until the daily cron runs, the page shows the live forecast, and saves it
+  // to today's row so voting has something to attach to and History agrees.
+  // Don't read the row back for these figures: Neon queries go over fetch(),
+  // which Next caches for this page's revalidate window, so the answer can be
+  // an hour or more old. ON CONFLICT DO UPDATE never touches the votes.
+  const showLive =
+    liveWeather.timestamp === today && (todaysRecord === null || isBeforeDailyUpdate(today));
+  if (showLive) {
+    await upsertWeatherRecord({
+      date: liveWeather.timestamp,
+      temperature: liveWeather.temperature,
+      wind_speed: liveWeather.windSpeed,
+      rain: liveWeather.rain,
+      feels_like: liveWeather.feelsLike,
+      snowfall: liveWeather.snowfall,
+      wind_direction: liveWeather.windDirection,
+      feels_like_max: liveWeather.feelsLikeMax,
+      sunniness: liveWeather.sunniness,
+    });
+  }
+  const canVote = showLive || todaysRecord !== null;
 
-  // Prefer the saved record for the verdict when it exists: once the cron has
-  // written it, it's what was posted, and it doesn't change during the day. feels_like/snowfall are nullable on
-  // older rows (added after the column existed) — 0 is a safe fallback for
-  // both, since it just means "no snow" / "no extra chill" gets assumed.
-  const effectiveWeather = record
-    ? {
-        temperature: record.temperature,
-        windSpeed: record.wind_speed,
-        rain: record.rain,
-        feelsLike: record.feels_like ?? 0,
-        snowfall: record.snowfall ?? 0,
-      }
-    : {
-        temperature: liveWeather.temperature,
-        windSpeed: liveWeather.windSpeed,
-        rain: liveWeather.rain,
-        feelsLike: liveWeather.feelsLike,
-        snowfall: liveWeather.snowfall,
-      };
+  // Once the cron has written today's row, that's the day's answer: it's what
+  // was posted, and it doesn't change again until tomorrow's run. feels_like
+  // and snowfall are nullable; 0 just means "no extra chill" / "no snow".
+  const effectiveWeather =
+    todaysRecord && !showLive
+      ? {
+          temperature: todaysRecord.temperature,
+          windSpeed: todaysRecord.wind_speed,
+          rain: todaysRecord.rain,
+          feelsLike: todaysRecord.feels_like ?? 0,
+          snowfall: todaysRecord.snowfall ?? 0,
+        }
+      : {
+          temperature: liveWeather.temperature,
+          windSpeed: liveWeather.windSpeed,
+          rain: liveWeather.rain,
+          feelsLike: liveWeather.feelsLike,
+          snowfall: liveWeather.snowfall,
+        };
 
   const weatherDate = new Date(liveWeather.timestamp + "T12:00:00");
   const rules = getThresholds(weatherDate);
@@ -306,12 +298,12 @@ export default async function HomePage() {
         </div>
 
         {/* Voting */}
-        {record && (
+        {canVote && (
           <VotingButtons
-            key={record.date}
-            date={record.date}
-            agreeCount={record.agree_count}
-            disagreeCount={record.disagree_count}
+            key={today}
+            date={today}
+            agreeCount={todaysRecord?.agree_count ?? 0}
+            disagreeCount={todaysRecord?.disagree_count ?? 0}
             verdict={isGood ? "good" : "bad"}
             season={seasonLabel}
           />
