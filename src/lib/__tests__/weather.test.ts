@@ -108,6 +108,25 @@ const validOpenMeteoResponse = (days = 7) => ({
 });
 
 describe('fetchLiveWeather', () => {
+  it('asks for a new address each hour, so a rebuild never gets an expired copy', async () => {
+    vi.useFakeTimers();
+    try {
+      const urls: string[] = [];
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        urls.push(url);
+        return { ok: false, status: 500 };
+      }));
+      for (const time of ['2026-12-20T17:14:00Z', '2026-12-20T17:50:00Z', '2026-12-20T18:14:01Z']) {
+        vi.setSystemTime(new Date(time));
+        await expect(fetchLiveWeather()).rejects.toThrow();
+      }
+      expect(urls[0]).toBe(urls[1]);
+      expect(urls[2]).not.toBe(urls[0]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('returns today + forecast on a valid response', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({
       ok: true,

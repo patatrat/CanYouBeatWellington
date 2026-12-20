@@ -243,7 +243,14 @@ export async function fetchLiveWeather(): Promise<LiveWeather> {
     "?latitude=-41.2866&longitude=174.7756" +
     "&daily=weather_code,temperature_2m_max,snowfall_sum,wind_direction_10m_dominant" +
     "&hourly=precipitation,wind_speed_10m,apparent_temperature" +
-    "&timezone=Pacific%2FAuckland";
+    "&timezone=Pacific%2FAuckland" +
+    // Open-Meteo ignores this; it's here for Next's fetch cache. Once a
+    // cached fetch expires, Next hands the page rebuild the old copy and
+    // refreshes it for next time, so the home page always showed the
+    // forecast from one rebuild ago. Rebuilds are at least an hour apart, so
+    // a new address each hour means each one gets a fresh forecast, while
+    // extra rebuilds within the hour still share one.
+    `&fetched=${new Date().toISOString().slice(0, 13)}`;
 
   const response = await fetch(url, { next: { revalidate: 3600 } });
   if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
