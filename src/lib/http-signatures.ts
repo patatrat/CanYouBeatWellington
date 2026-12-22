@@ -55,15 +55,16 @@ function buildSignatureHeader(keyId: string, privateKeyPem: string, pairs: [stri
 // fetched: no plain http, IP literals, localhost or internal names, so a
 // crafted keyId can't point this server at anything private. Redirects are
 // followed by hand (a few hops) so every hop gets the same check, and
-// responses that declare themselves larger than an actor document should
-// ever be are refused before the body is read.
+// responses larger than an actor document should ever be are refused,
+// whether or not they declare their size.
 const MAX_ACTIVITY_BYTES = 1_000_000;
 const MAX_REDIRECTS = 3;
 
 export function assertPublicHttpsUrl(raw: string | URL): URL {
   const url = new URL(raw);
   if (url.protocol !== 'https:') throw new Error(`Refusing non-https URL: ${url.href}`);
-  const host = url.hostname.toLowerCase();
+  // "localhost." (a fully qualified name) means the same as "localhost".
+  const host = url.hostname.toLowerCase().replace(/\.+$/, '');
   const internal =
     !host.includes('.') ||
     host.startsWith('[') ||
@@ -71,6 +72,32 @@ export function assertPublicHttpsUrl(raw: string | URL): URL {
     ['.localhost', '.local', '.internal', '.lan', '.home.arpa'].some((suffix) => host.endsWith(suffix));
   if (internal) throw new Error(`Refusing non-public host: ${host}`);
   return url;
+}
+
+// Reads a response body, giving up as soon as it passes the size limit.
+// Counts bytes after decompression, so a small compressed body can't unpack
+// into a huge one.
+async function readLimited(res: Response, url: URL): Promise<Uint8Array<ArrayBuffer>> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = res.body?.getReader();
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_ACTIVITY_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new Error(`Response too large fetching ${url.href}`);
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
 }
 
 function signedGetHeaders(target: URL): Record<string, string> {
@@ -120,7 +147,12 @@ export async function fetchActivityJson(url: string, opts: { sameHost?: boolean 
     if (Number(res.headers.get('content-length') ?? 0) > MAX_ACTIVITY_BYTES) {
       throw new Error(`Response too large fetching ${target.href}`);
     }
-    return res;
+    // Callers only use the status of anything but a success.
+    if (!res.ok || !res.body) {
+      await res.body?.cancel().catch(() => {});
+      return new Response(null, { status: res.status, headers: res.headers });
+    }
+    return new Response(await readLimited(res, target), { status: res.status, headers: res.headers });
   }
 }
 

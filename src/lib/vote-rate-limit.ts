@@ -8,6 +8,10 @@ import { kv } from "@vercel/kv";
 
 export const VOTES_PER_ADDRESS_PER_HOUR = 20;
 
+// Votes and disagree reasons are counted separately, so answering the
+// follow-up question never uses up someone's votes.
+export type RateLimited = "vote" | "reason";
+
 // The client's address as Vercel reports it.
 export function clientAddress(headers: Headers): string | null {
   return headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
@@ -15,9 +19,9 @@ export function clientAddress(headers: Headers): string | null {
 
 // Keyed by a hash, so KV never holds raw IP addresses. Lets the vote
 // through if there's no address or KV is down.
-export async function allowVoteFrom(address: string | null): Promise<boolean> {
+export async function allowVoteFrom(address: string | null, kind: RateLimited = "vote"): Promise<boolean> {
   if (!address) return true;
-  const key = `cybw:vote-rate:${createHash("sha256").update(address).digest("hex").slice(0, 32)}`;
+  const key = `cybw:${kind}-rate:${createHash("sha256").update(address).digest("hex").slice(0, 32)}`;
   try {
     const count = await kv.incr(key);
     if (count === 1) await kv.expire(key, 60 * 60);

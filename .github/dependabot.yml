@@ -5,6 +5,11 @@ updates:
     target-branch: staging
     schedule:
       interval: monthly
+    # Skip releases younger than a week: hijacked packages are usually caught
+    # within days, and minor/patch PRs merge themselves. (GitHub's default is
+    # 3 days. Security updates ignore this.)
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     ignore:
       # These require non-trivial migration work — update manually when ready
@@ -47,6 +52,8 @@ updates:
     target-branch: staging
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns:

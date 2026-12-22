@@ -20,6 +20,8 @@ describe("assertPublicHttpsUrl", () => {
     "https://metadata.internal/",
     "https://printer.local/",
     "https://intranet/",
+    "https://localhost./",
+    "https://metadata.internal./",
   ])("refuses %s", (url) => {
     expect(() => assertPublicHttpsUrl(url)).toThrow();
   });
