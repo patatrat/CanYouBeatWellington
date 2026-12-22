@@ -41,6 +41,7 @@ export async function castDisagreeReasonAction(date: string, verdict: Verdict, r
   if (!isVerdict(verdict) || !isValidReason(verdict, reason)) throw new Error("Invalid reason");
   if (typeof token !== "string" || !UUID_RE.test(token)) throw new Error("Invalid voter token");
   if (date !== getTodaysNZTDate()) throw new Error("Reasons can only be given for today");
+  if (!(await allowVoteFrom(clientAddress(await headers()), "reason"))) return { recorded: false };
   try {
     return { recorded: await recordDisagreeReason(date, verdict, reason, token) };
   } catch (error) {

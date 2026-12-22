@@ -85,6 +85,30 @@ describe("fetchActivityJson", () => {
     expect(crypto.verify("sha256", Buffer.from(signingString), publicKey, Buffer.from(sig, "base64"))).toBe(true);
   });
 
+  it("refuses an oversized response that doesn't declare its size", async () => {
+    let sent = 0;
+    const endless = new ReadableStream({
+      pull(controller) {
+        sent += 100_000;
+        controller.enqueue(new Uint8Array(100_000));
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(endless)));
+    await expect(fetchActivityJson("https://example.social/users/pat")).rejects.toThrow(/too large/);
+    expect(sent).toBeLessThan(1_500_000);
+  });
+
+  it("passes on the body and headers of a normal response, and just the status of a failed one", async () => {
+    const headers = { "content-type": "application/activity+json" };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response('{"name":"P\u0101t"}', { headers })));
+    const ok = await fetchActivityJson("https://example.social/users/pat");
+    expect(ok.headers.get("content-type")).toBe("application/activity+json");
+    expect(await ok.json()).toEqual({ name: "P\u0101t" });
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("gone", { status: 410 })));
+    expect((await fetchActivityJson("https://example.social/users/pat")).status).toBe(410);
+  });
+
   it("falls back to an unsigned request when no key is configured", async () => {
     vi.stubEnv(NEW_ACTOR.privateKeyEnvVar, "");
     const fetchMock = vi.fn(async () => new Response("{}"));

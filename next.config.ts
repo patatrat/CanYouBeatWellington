@@ -14,11 +14,44 @@ export const NEW_DOMAIN = "canyoubeatwellington.nz";
 export const OLD_DOMAIN_SOURCE =
   "/:path((?!(?:actor|\\.well-known/webfinger|notes|quote-authorizations)(?:/|$)).*)";
 
+// The Content-Security-Policy. It lives here rather than in vercel.json
+// because it depends on the environment: Vercel's preview toolbar
+// (vercel.live, Pusher) is only allowed off production.
+export function contentSecurityPolicy(production: boolean): string {
+  const toolbar = (...sources: string[]) => (production ? [] : sources);
+  const directives: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "'unsafe-inline'", "https://analytics.radomski.co.nz", ...toolbar("https://vercel.live")],
+    "style-src": ["'self'", "'unsafe-inline'"],
+    "img-src": ["'self'", "data:", ...toolbar("https://vercel.live")],
+    "font-src": ["'self'", ...toolbar("https://vercel.live")],
+    "connect-src": [
+      "'self'",
+      "https://analytics.radomski.co.nz",
+      ...toolbar("wss://ws-us3.pusher.com", "https://sockjs-us3.pusher.com"),
+    ],
+    "frame-src": production ? ["'none'"] : ["https://vercel.live"],
+    "frame-ancestors": ["'self'"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+  };
+  return Object.entries(directives)
+    .map(([name, sources]) => `${name} ${sources.join(" ")}`)
+    .join("; ");
+}
+
 const nextConfig: NextConfig = {
   // The site never uses next/image, so switch the optimiser off: its
   // /_next/image endpoint is on by default, costs CPU per call (and could be
   // abused to burn it), and has had several security advisories.
   images: { unoptimized: true },
+  async headers() {
+    // Only on Vercel, as when this was in vercel.json: `next dev` needs eval.
+    if (!process.env.VERCEL) return [];
+    const value = contentSecurityPolicy(process.env.VERCEL_ENV === "production");
+    return [{ source: "/:path*", headers: [{ key: "Content-Security-Policy", value }] }];
+  },
   async redirects() {
     return [
       {

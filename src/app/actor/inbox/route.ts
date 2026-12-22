@@ -80,6 +80,13 @@ export function followSuffixFromUrl(url: string, actorBase: string): string | nu
   return url.startsWith(prefix) ? url.slice(prefix.length) : null;
 }
 
+// The id of the approval for one post quoting another. Derived from the two
+// posts, so a repeated request gets the approval it already has instead of
+// adding another permanent record. Exported for unit testing.
+export function quoteAuthorizationId(quoterPostUrl: string, quotedPostUrl: string): string {
+  return crypto.createHash('sha256').update(JSON.stringify([quoterPostUrl, quotedPostUrl])).digest('hex').slice(0, 32);
+}
+
 // Our policy is unconditional public auto-approval (QUOTABLE_BY_ANYONE in
 // ap-posting.ts), so every QuoteRequest for a real post of ours is approved
 // automatically — no manual review step. The only rejection case is a
@@ -117,7 +124,7 @@ async function handleQuoteRequest(us: ActorIdentity, activity: Record<string, un
   const privateKeyPem = process.env[us.privateKeyEnvVar]?.replace(/\\n/g, '\n');
   if (!privateKeyPem) throw new Error(`${us.privateKeyEnvVar} not configured`);
 
-  const guid = crypto.randomUUID();
+  const guid = quoteAuthorizationId(quoterPostUrl, objectUrl);
   const authId = `${us.base}/quote-authorizations/${guid}`;
   const authorization = {
     '@context': ['https://www.w3.org/ns/activitystreams', QUOTE_AUTH_CONTEXT],

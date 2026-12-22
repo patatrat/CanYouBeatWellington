@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { noteSuffixFromUrl, instrumentUrl, followSuffixFromUrl, selfDeletedActor, followDecision } from "../route";
+import { noteSuffixFromUrl, instrumentUrl, followSuffixFromUrl, selfDeletedActor, followDecision, quoteAuthorizationId } from "../route";
 import { OLD_ACTOR, NEW_ACTOR } from "../../../../lib/ap-identity";
 
 describe("noteSuffixFromUrl", () => {
@@ -108,5 +108,15 @@ describe("followDecision", () => {
     expect(followDecision(NEW_ACTOR, OLD_ACTOR.actorId)).toBe("ignore");
     expect(followDecision(OLD_ACTOR, NEW_ACTOR.actorId)).toBe("ignore");
     expect(followDecision(NEW_ACTOR, undefined)).toBe("ignore");
+  });
+});
+
+describe("quoteAuthorizationId", () => {
+  it("is the same for a repeated request and different for any other pair", () => {
+    const id = quoteAuthorizationId("https://a.example/1", "https://b.example/2");
+    expect(quoteAuthorizationId("https://a.example/1", "https://b.example/2")).toBe(id);
+    expect(id).toMatch(/^[0-9a-f]{32}$/);
+    expect(quoteAuthorizationId("https://a.example/2", "https://b.example/2")).not.toBe(id);
+    expect(quoteAuthorizationId("https://b.example/2", "https://a.example/1")).not.toBe(id);
   });
 });
