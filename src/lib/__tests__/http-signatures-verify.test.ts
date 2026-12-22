@@ -83,6 +83,45 @@ describe("verifySignature — draft-cavage (what nearly everything sends)", () =
   });
 });
 
+describe("verifySignature — fetching the key", () => {
+  const actorDocument = JSON.stringify({
+    id: ACTOR,
+    publicKey: { id: KEY_ID, owner: ACTOR, publicKeyPem: pem(rsa.publicKey) },
+  });
+  const document = (contentType: string) =>
+    new Response(actorDocument, { headers: { "content-type": contentType } });
+  const redirectTo = (location: string) => new Response(null, { status: 302, headers: { location } });
+  const stubFetch = (respond: (url: string) => Response) =>
+    vi.stubGlobal("fetch", vi.fn(async (url: string | URL) => respond(String(url))));
+
+  beforeEach(() => cache.clear());
+
+  it.each([
+    "application/activity+json; charset=utf-8",
+    'application/ld+json; profile="https://www.w3.org/ns/activitystreams"',
+  ])("accepts a key document served as %s", async (contentType) => {
+    stubFetch(() => document(contentType));
+    expect(await verifySignature("POST", PATH, signedCavage(), BODY)).toBe(ACTOR);
+  });
+
+  it("follows a redirect within the key's own host", async () => {
+    stubFetch((url) => (url === ACTOR ? redirectTo("/ap/users/1") : document("application/activity+json")));
+    expect(await verifySignature("POST", PATH, signedCavage(), BODY)).toBe(ACTOR);
+  });
+
+  it("only accepts a key document from the key's own host", async () => {
+    stubFetch((url) =>
+      url === ACTOR ? redirectTo("https://elsewhere.example/doc") : document("application/activity+json"),
+    );
+    await expect(verifySignature("POST", PATH, signedCavage(), BODY)).rejects.toThrow(/another host/);
+  });
+
+  it("only accepts a key document served as ActivityPub", async () => {
+    stubFetch(() => document("text/plain"));
+    await expect(verifySignature("POST", PATH, signedCavage(), BODY)).rejects.toThrow(/Not an ActivityPub document/);
+  });
+});
+
 describe("verifySignature — RFC 9421", () => {
   it("accepts a Mastodon-style signature and returns the key's owner", async () => {
     expect(await verifySignature("POST", PATH, signed9421(), BODY)).toBe(ACTOR);
@@ -150,6 +189,13 @@ describe("parseMessageSignature", () => {
     expect(parsed.params).toBe(
       '("@method" "@target-uri" "content-digest");created=1748341414;keyid="https://my.example.com/actor#main-key"',
     );
+  });
+
+  it("rejects malformed parameters quickly", () => {
+    const start = performance.now();
+    const header = `sig1=("@method")${';a="'.repeat(36)},`;
+    expect(() => parseMessageSignature(header, "sig1=:AA==:")).toThrow(/Malformed Signature-Input/);
+    expect(performance.now() - start).toBeLessThan(200);
   });
 
   it("rejects missing created/keyid, a mismatched label, and more than one signature", () => {

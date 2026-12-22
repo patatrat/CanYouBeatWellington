@@ -98,8 +98,10 @@ function signedGetHeaders(target: URL): Record<string, string> {
 // Signed GET of an ActivityPub document (actor, key, post). Signed as the
 // new actor so servers in authorized-fetch mode answer. Throws on a refused
 // URL, too many redirects or an oversized response, like it does on timeout.
-export async function fetchActivityJson(url: string): Promise<Response> {
+// With `sameHost`, redirects to any other host are refused too.
+export async function fetchActivityJson(url: string, opts: { sameHost?: boolean } = {}): Promise<Response> {
   let target = assertPublicHttpsUrl(url);
+  const originalHost = target.host;
   for (let hop = 0; ; hop++) {
     const res = await fetch(target, {
       headers: signedGetHeaders(target),
@@ -110,6 +112,9 @@ export async function fetchActivityJson(url: string): Promise<Response> {
     if (res.status >= 300 && res.status < 400 && location) {
       if (hop >= MAX_REDIRECTS) throw new Error(`Too many redirects fetching ${url}`);
       target = assertPublicHttpsUrl(new URL(location, target));
+      if (opts.sameHost && target.host !== originalHost) {
+        throw new Error(`Refusing redirect to another host fetching ${url}`);
+      }
       continue;
     }
     if (Number(res.headers.get('content-length') ?? 0) > MAX_ACTIVITY_BYTES) {
@@ -154,6 +159,13 @@ export function extractSignerKey(doc: unknown, keyId: string): SignerKey {
   return { pem, owner };
 }
 
+// Actor and key documents are served as one of these. Exported for unit
+// testing.
+export function isActivityJsonType(contentType: string | null): boolean {
+  const type = (contentType ?? '').split(';')[0].trim().toLowerCase();
+  return type === 'application/activity+json' || type === 'application/ld+json';
+}
+
 // Negative cache for key URLs that recently failed to resolve (gone, timed
 // out, or malformed). Short TTL rather than permanent: a failure could be
 // transient, and an actor that's since recovered shouldn't stay blocked.
@@ -181,8 +193,13 @@ async function getSignerKey(
   }
 
   try {
-    const res = await fetchActivityJson(keyUrl);
+    // The document has to be the keyId host's own: served by that host, and
+    // as ActivityPub.
+    const res = await fetchActivityJson(keyUrl, { sameHost: true });
     if (!res.ok) throw new Error(`Failed to fetch actor at ${keyUrl}: ${res.status}`);
+    if (!isActivityJsonType(res.headers.get('content-type'))) {
+      throw new Error(`Not an ActivityPub document at ${keyUrl}`);
+    }
     const signerKey = extractSignerKey(await res.json(), keyId);
     await kv.set(keyCacheKey, signerKey, { ex: SIGNER_KEY_TTL_SECONDS });
     return { ...signerKey, cached: false };
