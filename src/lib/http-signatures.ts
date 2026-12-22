@@ -303,7 +303,7 @@ const SF_TOKEN = '[A-Za-z0-9_*.-]+';
 // Exported for unit testing.
 export function parseMessageSignature(signatureInput: string, signatureHeader: string): MessageSignature {
   const match = signatureInput.match(
-    new RegExp(`^\\s*(${SF_TOKEN})=(\\(([^)]*)\\)((?:;${SF_TOKEN}(?:=(?:"[^"]*"|[^;,\\s]+))?)*))\\s*$`),
+    new RegExp(`^\\s*(${SF_TOKEN})=(\\(([^)]*)\\)((?:;${SF_TOKEN}(?:=(?:"[^"]*"|[^";,\\s]+))?)*))\\s*$`),
   );
   if (!match) throw new Error('Malformed Signature-Input header');
   const [, label, params, list, paramList] = match;
@@ -315,7 +315,7 @@ export function parseMessageSignature(signatureInput: string, signatureHeader: s
   });
 
   const values: Record<string, string> = {};
-  for (const [, name, raw] of paramList.matchAll(new RegExp(`;(${SF_TOKEN})(?:=("[^"]*"|[^;,\\s]+))?`, 'g'))) {
+  for (const [, name, raw] of paramList.matchAll(new RegExp(`;(${SF_TOKEN})(?:=("[^"]*"|[^";,\\s]+))?`, 'g'))) {
     values[name] = (raw ?? '').replace(/^"(.*)"$/, '$1');
   }
 
