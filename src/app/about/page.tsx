@@ -129,6 +129,13 @@ export default function AboutPage() {
             Got someone who needs convincing you can&apos;t beat Wellington on a good day, or even a bad one? Send them here.
           </p>
           <ShareButtons />
+          <p>
+            Got a website?{" "}
+            <Link href="/embed" className="text-amber-700 hover:text-amber-900 underline underline-offset-2">
+              Put today&apos;s verdict on it
+            </Link>
+            .
+          </p>
 
           <p className="pt-4 border-t border-amber-200">
             Built by{" "}

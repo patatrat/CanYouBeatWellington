@@ -30,7 +30,8 @@ export function contentSecurityPolicy(production: boolean): string {
       "https://analytics.radomski.co.nz",
       ...toolbar("wss://ws-us3.pusher.com", "https://sockjs-us3.pusher.com"),
     ],
-    "frame-src": production ? ["'none'"] : ["https://vercel.live"],
+    // 'self' is for /embed, which shows the widget.
+    "frame-src": ["'self'", ...toolbar("https://vercel.live")],
     "frame-ancestors": ["'self'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
@@ -41,6 +42,13 @@ export function contentSecurityPolicy(production: boolean): string {
     .join("; ");
 }
 
+// /widget is the one page other sites may put in a frame. It's a card and two
+// links: no scripts, forms or votes, so there's nothing to clickjack. Every
+// other page keeps frame-ancestors 'self' (and X-Frame-Options, vercel.json).
+export const WIDGET_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors *";
+export const NOT_WIDGET_SOURCE = "/:path((?!widget$).*)";
+
 const nextConfig: NextConfig = {
   // The site never uses next/image, so switch the optimiser off: its
   // /_next/image endpoint is on by default, costs CPU per call (and could be
@@ -50,7 +58,8 @@ const nextConfig: NextConfig = {
     // Only on Vercel, as when this was in vercel.json: `next dev` needs eval.
     if (!process.env.VERCEL) return [];
     const value = contentSecurityPolicy(process.env.VERCEL_ENV === "production");
-    return [{ source: "/:path*", headers: [{ key: "Content-Security-Policy", value }] }];
+    const csp = (source: string, value: string) => ({ source, headers: [{ key: "Content-Security-Policy", value }] });
+    return [csp(NOT_WIDGET_SOURCE, value), csp("/widget", WIDGET_CSP)];
   },
   async redirects() {
     return [

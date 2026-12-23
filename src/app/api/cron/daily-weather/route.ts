@@ -47,6 +47,7 @@ export async function GET(req: NextRequest) {
   // bad. Both pages rebuild on their next visit.
   revalidatePath('/');
   revalidatePath('/history');
+  revalidatePath('/widget');
   // These rebuild once a day; this is the refresh.
   revalidatePath('/seasons');
   // Static otherwise; rebuilt daily so its nav picks up Wrapped's release.

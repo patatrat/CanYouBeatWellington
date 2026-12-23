@@ -13,6 +13,9 @@ const pages = readdirSync("src/app", { recursive: true })
   .map((f) => f.slice(0, -"/page.tsx".length) || "/")
   .sort();
 
+// Embedded by other sites, so it has to be cached too.
+pages.push("/widget");
+
 const uncached = pages.filter((page) => !(page in (page.includes("[") ? dynamicRoutes : routes)));
 
 for (const page of pages) console.log(`${uncached.includes(page) ? "FAIL " : "ok   "} ${page}`);

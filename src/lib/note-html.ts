@@ -2,7 +2,7 @@
 // its ActivityPub JSON (see notes/[id]/route.ts) — what "open original
 // page" on Mastodon, or a pasted link, lands on.
 
-function escapeHtml(s: string): string {
+export function escapeHtml(s: string): string {
   return s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

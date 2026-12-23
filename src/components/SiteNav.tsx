@@ -6,8 +6,8 @@ import { viewableWrappedYears } from "@/lib/wrapped-release";
 
 // "Wrapped" goes to /wrapped, which picks the latest year this deployment
 // may show (or says when it arrives, before the first release). "seasons" is
-// reached from the home page's season badge instead.
-type Page = "home" | "about" | "history" | "wrapped" | "seasons";
+// reached from the home page's season badge instead, "embed" from About.
+type Page = "home" | "about" | "history" | "wrapped" | "seasons" | "embed";
 
 interface SiteNavProps {
   current: Page;
