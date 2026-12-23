@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { addDays, format, parseISO, subDays } from "date-fns";
-import { getThresholds, getSeasonLabel, isGoodWeatherDay } from "@/utils/rulesStorage";
+import { isGoodWeatherDay } from "@/utils/rulesStorage";
+import { getTodaysVerdict } from "@/lib/todays-verdict";
+import { saveCard, cardAlt } from "@/lib/verdict-card";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL, pageMetadata } from "@/lib/page-metadata";
 import {
   getScenario,
   pickQuip,
@@ -19,19 +22,12 @@ import {
   pickDayOfWeekGoodQuip,
 } from "@/utils/quips";
 import {
-  getTodaysRecord,
-  fetchLiveWeather,
-  isBeforeDailyUpdate,
   upsertWeatherRecord,
-  getTodaysNZTDate,
   getHistoricalRecords,
 } from "@/lib/weather";
 import { getCurrentWarnings } from "@/lib/warning-snapshot";
 import {
-  getActiveSpecialDates,
   getSpecialDatesForRange,
-  pickPrimarySpecialDate,
-  resolveVerdict,
   getSpecialDayQuip,
   countRecentGoodDayStreak,
   countRecentBadDayRun,
@@ -58,9 +54,18 @@ import WeatherWarnings, { WatchPills, isWatch } from "@/components/WeatherWarnin
 // still self-corrects on the next regeneration, same as before.
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
+// The share picture shows today's verdict, at an address of its own that
+// never changes, so an old post keeps the verdict from when it was shared.
+export async function generateMetadata(): Promise<Metadata> {
+  const { card } = await getTodaysVerdict();
+  const id = await saveCard(card);
+  return pageMetadata({
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    path: "/",
+    image: id ? { url: `${SITE_URL}/og/${id}`, alt: cardAlt(card) } : undefined,
+  });
+}
 
 // Tells search engines the site's name and the other names people search
 // for it by (Search Console shows all of these as real queries).
@@ -73,7 +78,11 @@ const WEBSITE_JSON_LD = {
 };
 
 export default async function HomePage() {
-  const today = getTodaysNZTDate();
+  const {
+    today, todaysRecord, liveWeather, special, showLive, effectiveWeather,
+    rules, seasonLabel, tempMet, windMet, rainMet, weatherIsGood, isGood, card,
+  } = await getTodaysVerdict();
+  const isShitsville = seasonLabel === "Shitsville";
   // Lookback for the streak and long-bad-run quips. 90 days covers the
   // longest bad run on record (48 days) with room to spare, and the rows
   // are tiny.
@@ -83,25 +92,19 @@ export default async function HomePage() {
   // for its Christmas/New Year icons.
   const forecastFrom = format(addDays(parseISO(today), 1), "yyyy-MM-dd");
   const forecastTo = format(addDays(parseISO(today), 7), "yyyy-MM-dd");
-  const [todaysRecord, liveWeather, activeSpecialDates, precedingRecords, precedingSpecialDates, warnings, forecastSpecialDates] =
+  const [precedingRecords, precedingSpecialDates, warnings, forecastSpecialDates] =
     await Promise.all([
-      getTodaysRecord(),
-      fetchLiveWeather(),
-      getActiveSpecialDates(today),
       getHistoricalRecords(streakFrom, streakTo),
       getSpecialDatesForRange(streakFrom, streakTo),
       getCurrentWarnings(),
       getSpecialDatesForRange(forecastFrom, forecastTo),
     ]);
-  const special = pickPrimarySpecialDate(activeSpecialDates);
 
   // Until the daily cron runs, the page shows the live forecast, and saves it
   // to today's row so voting has something to attach to and History agrees.
   // Don't read the row back for these figures: Neon queries go over fetch(),
   // which Next caches for this page's revalidate window, so the answer can be
   // an hour or more old. ON CONFLICT DO UPDATE never touches the votes.
-  const showLive =
-    liveWeather.timestamp === today && (todaysRecord === null || isBeforeDailyUpdate(today));
   if (showLive) {
     await upsertWeatherRecord({
       date: liveWeather.timestamp,
@@ -117,40 +120,6 @@ export default async function HomePage() {
   }
   const canVote = showLive || todaysRecord !== null;
 
-  // Once the cron has written today's row, that's the day's answer: it's what
-  // was posted, and it doesn't change again until tomorrow's run. feels_like
-  // and snowfall are nullable; 0 just means "no extra chill" / "no snow".
-  const effectiveWeather =
-    todaysRecord && !showLive
-      ? {
-          temperature: todaysRecord.temperature,
-          windSpeed: todaysRecord.wind_speed,
-          rain: todaysRecord.rain,
-          feelsLike: todaysRecord.feels_like ?? 0,
-          snowfall: todaysRecord.snowfall ?? 0,
-        }
-      : {
-          temperature: liveWeather.temperature,
-          windSpeed: liveWeather.windSpeed,
-          rain: liveWeather.rain,
-          feelsLike: liveWeather.feelsLike,
-          snowfall: liveWeather.snowfall,
-        };
-
-  const weatherDate = new Date(liveWeather.timestamp + "T12:00:00");
-  const rules = getThresholds(weatherDate);
-  const seasonLabel = getSeasonLabel(weatherDate);
-  const isShitsville = seasonLabel === "Shitsville";
-
-  const tempMet = effectiveWeather.temperature >= rules.minTemp;
-  const windMet = effectiveWeather.windSpeed < rules.maxWind;
-  const rainMet = effectiveWeather.rain <= rules.maxRain;
-  const weatherIsGood = isGoodWeatherDay(effectiveWeather, weatherDate);
-  // A non-null verdict_override from an active special date wins over the
-  // weather-computed verdict — e.g. a Wellington team winning can force a
-  // good day regardless of temperature/wind/rain. WeatherStat below still
-  // shows the real per-criterion facts unchanged either way.
-  const isGood = resolveVerdict(weatherIsGood, special?.verdict_override ?? null);
   // Good days in a row up to yesterday, with the same weather-plus-override
   // verdict as everywhere else. On a good day it extends into today's
   // streak; on a bad day it's the run today just ended.
@@ -276,21 +245,21 @@ export default async function HomePage() {
         <div className="grid grid-cols-3 gap-3 sm:gap-10 mb-6">
           <WeatherStat
             label="Temperature"
-            value={`${effectiveWeather.temperature.toFixed(1)}°C`}
+            value={card.stats[0].value}
             meets={tempMet}
             threshold={`≥ ${rules.minTemp}°C`}
             onDark={onDark}
           />
           <WeatherStat
             label="Wind"
-            value={`${effectiveWeather.windSpeed.toFixed(1)} km/h`}
+            value={card.stats[1].value}
             meets={windMet}
             threshold={`< ${rules.maxWind} km/h`}
             onDark={onDark}
           />
           <WeatherStat
             label="Rain"
-            value={`${(rainMet ? 0 : effectiveWeather.rain).toFixed(1)} mm`}
+            value={card.stats[2].value}
             meets={rainMet}
             threshold={`≤ ${rules.maxRain} mm`}
             onDark={onDark}

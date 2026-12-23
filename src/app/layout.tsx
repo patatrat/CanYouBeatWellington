@@ -1,43 +1,30 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { OLD_ACTOR, NEW_ACTOR } from '@/lib/ap-identity';
-import { SITE_URL as CANONICAL_URL, SITE_NAME, OG_IMAGE } from '@/lib/page-metadata';
+import { SITE_URL as CANONICAL_URL, pageMetadata, HOME_TITLE, HOME_DESCRIPTION } from '@/lib/page-metadata';
 import './globals.css';
 
-const TITLE = "You Can't Beat Wellington on a Good Day — Can You Beat Wellington?";
-// Deliberately apostrophe-free, unlike TITLE above — some link-unfurlers
-// display the HTML-escaped &#x27; literally instead of decoding it back to
-// an apostrophe, and this string is what most platforms fall back to for
-// share-preview text when no explicit og:description is read correctly.
-const DESCRIPTION = "Can you beat Wellington today? A daily verdict on the weather in Wellington, New Zealand, judged against the six Wellington seasons, including Shitsville.";
 // CANONICAL_URL is the human-facing address used for Open Graph/Twitter
 // cards — distinct from the rel="me" links below, which are about ActivityPub
 // actor identity verification, not social-preview metadata. These are the
 // home page's tags and the fallback for any page without its own; the other
 // pages set theirs through pageMetadata().
 
+// No canonical here: every page sets its own, since an inherited "/" would
+// tell Google every page is a duplicate of the home page.
+const { title, description, openGraph, twitter } = pageMetadata({
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
+  path: '/',
+});
+
 export const metadata: Metadata = {
-  // Resolves each page's relative alternates.canonical. Every page sets its
-  // own canonical rather than inheriting one from here, since an inherited
-  // "/" would tell Google every page is a duplicate of the home page.
+  title,
+  description,
+  openGraph,
+  twitter,
+  // Resolves each page's relative alternates.canonical.
   metadataBase: new URL(CANONICAL_URL),
-  title: TITLE,
-  description: DESCRIPTION,
-  openGraph: {
-    title: TITLE,
-    description: DESCRIPTION,
-    url: CANONICAL_URL,
-    siteName: SITE_NAME,
-    images: [{ url: OG_IMAGE, width: 1200, height: 630 }],
-    locale: 'en_NZ',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: TITLE,
-    description: DESCRIPTION,
-    images: [OG_IMAGE],
-  },
   // iOS Safari's "Add to Home Screen" historically needs these Apple-specific
   // tags rather than reading display/name from the web manifest — apple-icon.png
   // (auto-detected by Next.js, no manual <link> needed) supplies the actual icon.

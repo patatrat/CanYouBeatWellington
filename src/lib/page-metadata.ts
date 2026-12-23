@@ -4,11 +4,20 @@ export const SITE_URL = 'https://canyoubeatwellington.nz';
 export const SITE_NAME = 'Can You Beat Wellington?';
 export const OG_IMAGE = `${SITE_URL}/canyoubeatwellington_og_image.jpg`;
 
+export const HOME_TITLE = "You Can't Beat Wellington on a Good Day — Can You Beat Wellington?";
+// Deliberately apostrophe-free, unlike the title above — some link-unfurlers
+// display the HTML-escaped &#x27; literally instead of decoding it back to
+// an apostrophe, and this string is what most platforms fall back to for
+// share-preview text when no explicit og:description is read correctly.
+export const HOME_DESCRIPTION = "Can you beat Wellington today? A daily verdict on the weather in Wellington, New Zealand, judged against the six Wellington seasons, including Shitsville.";
+
 interface PageMetadataInput {
   title: string;
   description: string;
   // Path from the site root, e.g. "/about". "/" for the home page.
   path: string;
+  // Share picture (1200x630), if not the usual Wellington photo.
+  image?: { url: string; alt: string };
 }
 
 // One page's full metadata: title, description, canonical, and matching
@@ -16,8 +25,9 @@ interface PageMetadataInput {
 // object wholesale rather than merging it, so a page that set only its own
 // title would otherwise keep the layout's share tags, and every page shared
 // as if it were the home page (same og:title, og:url pointing at "/").
-export function pageMetadata({ title, description, path }: PageMetadataInput): Metadata {
+export function pageMetadata({ title, description, path, image }: PageMetadataInput): Metadata {
   const url = path === '/' ? SITE_URL : `${SITE_URL}${path}`;
+  const picture = { url: OG_IMAGE, ...image };
   return {
     title,
     description,
@@ -27,7 +37,7 @@ export function pageMetadata({ title, description, path }: PageMetadataInput): M
       description,
       url,
       siteName: SITE_NAME,
-      images: [{ url: OG_IMAGE, width: 1200, height: 630 }],
+      images: [{ ...picture, width: 1200, height: 630 }],
       locale: 'en_NZ',
       type: 'website',
     },
@@ -35,7 +45,7 @@ export function pageMetadata({ title, description, path }: PageMetadataInput): M
       card: 'summary_large_image',
       title,
       description,
-      images: [OG_IMAGE],
+      images: [picture],
     },
   };
 }
