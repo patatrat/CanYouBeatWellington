@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ThumbsUp, ThumbsDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { castDisagreeReasonAction, castVoteAction } from "@/app/actions/vote";
@@ -25,6 +25,8 @@ interface VotingButtonsProps {
   // The verdict and season the voter saw, recorded with the Umami event.
   verdict: "good" | "bad";
   season: string;
+  // Extra buttons for the same row (the home page's Share).
+  children?: ReactNode;
 }
 
 // Umami's tracker script is loaded in layout.tsx. Optional because ad
@@ -35,7 +37,7 @@ declare global {
   }
 }
 
-const VotingButtons = ({ date, agreeCount, disagreeCount, verdict, season }: VotingButtonsProps) => {
+const VotingButtons = ({ date, agreeCount, disagreeCount, verdict, season, children }: VotingButtonsProps) => {
   const [counts, setCounts] = useState({ agree: agreeCount, disagree: disagreeCount });
   const [hasVoted, setHasVoted] = useState(false);
   const [isPending, setIsPending] = useState(false);
@@ -94,7 +96,7 @@ const VotingButtons = ({ date, agreeCount, disagreeCount, verdict, season }: Vot
 
   return (
     <div className="flex flex-col items-center">
-      <div className="flex justify-center gap-3">
+      <div className="flex flex-wrap justify-center gap-3">
         <Button
           variant="outline"
           onClick={() => handleVote("agree")}
@@ -117,6 +119,7 @@ const VotingButtons = ({ date, agreeCount, disagreeCount, verdict, season }: Vot
           <ThumbsDown className="h-5 w-5 text-red-600" />
           <span className="text-sm font-semibold text-red-700 tabular-nums">{disagree}</span>
         </Button>
+        {children}
       </div>
 
       {voteError && (
