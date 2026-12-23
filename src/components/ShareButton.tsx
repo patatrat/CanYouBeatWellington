@@ -4,10 +4,16 @@ import { useState } from "react";
 import { Check, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-interface ShareVerdictProps {
+interface ShareButtonProps {
   message: string;
   url: string;
-  verdict: "good" | "bad";
+  // Tooltip saying what's being shared.
+  title: string;
+  // Sent with the Umami event, e.g. which page it was shared from.
+  eventData: Record<string, string>;
+  // On a dark background (Wrapped, dark special dates): solid yellow, since
+  // the outline style is see-through with dark text.
+  onDark?: boolean;
 }
 
 // Phones and tablets get their own share menu (WhatsApp, Messages and so on).
@@ -15,13 +21,13 @@ interface ShareVerdictProps {
 const hasShareMenu = () =>
   typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches;
 
-const ShareVerdict = ({ message, url, verdict }: ShareVerdictProps) => {
+const ShareButton = ({ message, url, title, eventData, onDark = false }: ShareButtonProps) => {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
 
   // Umami "share" event, sent only once a share goes through. Optional so an
   // ad-blocked tracker never stops sharing.
   const track = (method: "share_menu" | "copy_message") =>
-    window.umami?.track("share", { method, verdict, page: "home" });
+    window.umami?.track("share", { ...eventData, method });
 
   const handleShare = async () => {
     if (hasShareMenu()) {
@@ -49,15 +55,19 @@ const ShareVerdict = ({ message, url, verdict }: ShareVerdictProps) => {
     <Button
       variant="outline"
       onClick={handleShare}
-      className="rounded-full gap-2 px-4 hover:bg-amber-50 hover:border-amber-300"
-      title="Share today's verdict"
+      className={`rounded-full gap-2 px-4 ${
+        onDark
+          ? "border-yellow-300 bg-yellow-300 hover:border-yellow-200 hover:bg-yellow-200"
+          : "hover:bg-amber-50 hover:border-amber-300"
+      }`}
+      title={title}
     >
-      <Icon className="h-5 w-5 text-amber-600" aria-hidden />
-      <span className="text-sm font-semibold text-gray-700" aria-live="polite">
+      <Icon className={`h-5 w-5 ${onDark ? "text-gray-900" : "text-amber-600"}`} aria-hidden />
+      <span className={`text-sm font-semibold ${onDark ? "text-gray-900" : "text-gray-700"}`} aria-live="polite">
         {status === "copied" ? "Copied!" : status === "failed" ? "Couldn't copy" : "Share"}
       </span>
     </Button>
   );
 };
 
-export default ShareVerdict;
+export default ShareButton;

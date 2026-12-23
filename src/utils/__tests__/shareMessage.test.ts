@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { shareMessage, shareUrl } from "../shareMessage";
+import { shareMessage, shareUrl, wrappedShareMessage, wrappedShareUrl } from "../shareMessage";
 
 const stats = (temp: boolean, wind: boolean, rain: boolean) => [
   { label: "Temperature", value: "22.4°C", meets: temp },
@@ -29,5 +29,16 @@ describe("shareMessage", () => {
 
   it("dates the link", () => {
     expect(shareUrl("https://x.test", "2026-12-23")).toBe("https://x.test/?d=2026-12-23");
+  });
+});
+
+describe("Wrapped sharing", () => {
+  it("counts the good days, so far for an unfinished year", () => {
+    expect(wrappedShareMessage(2026, 93, true)).toBe("Wellington Wrapped 2026: you couldn't beat Wellington 93 times so far.");
+    expect(wrappedShareMessage(2025, 1, false)).toBe("Wellington Wrapped 2025: you couldn't beat Wellington 1 time.");
+  });
+
+  it("links to that year", () => {
+    expect(wrappedShareUrl("https://x.test", 2024)).toBe("https://x.test/wrapped/2024?s=share");
   });
 });

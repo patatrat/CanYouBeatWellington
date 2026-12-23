@@ -1,4 +1,4 @@
-import { pageMetadata } from "@/lib/page-metadata";
+import { SITE_URL, pageMetadata } from "@/lib/page-metadata";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { format, parseISO } from "date-fns";
@@ -13,6 +13,8 @@ import {
   wrappedReleaseDate,
 } from "@/lib/wrapped-release";
 import { computeWrapped, type Streak, type VoteReason, type VotedDay } from "@/utils/wrappedStats";
+import { wrappedShareMessage, wrappedShareUrl } from "@/utils/shareMessage";
+import ShareButton from "@/components/ShareButton";
 import SiteNav from "@/components/SiteNav";
 import WrappedBarChart from "@/components/WrappedBarChart";
 import YearGrid from "@/components/YearGrid";
@@ -215,6 +217,17 @@ export default async function WrappedPage({ params }: Params) {
   const badDisagree = onBadDays.disagreeRate;
   const topReason = s.votes.byReason[0];
 
+  // Under the title, and again at the end: it's a long page.
+  const shareButton = (position: "top" | "end") => (
+    <ShareButton
+      message={wrappedShareMessage(year, s.goodDays, s.isPartialYear)}
+      url={wrappedShareUrl(SITE_URL, year)}
+      title={`Share Wellington Wrapped ${year}`}
+      eventData={{ page: "wrapped", year: String(year), position }}
+      onDark
+    />
+  );
+
   return (
     // overflow-x-clip is a guard: nothing should be wider than the screen,
     // but if something is, it's cut off instead of showing the white page
@@ -242,6 +255,7 @@ export default async function WrappedPage({ params }: Params) {
               : "A whole year of Wellington weather, judged."}
           </p>
           <YearSwitch year={year} prev={prevYear} next={nextYear} />
+          {s.recordedDays > 0 ? <div className="mt-6 flex justify-center">{shareButton("top")}</div> : null}
         </header>
 
         {s.recordedDays === 0 ? (
@@ -507,6 +521,11 @@ export default async function WrappedPage({ params }: Params) {
                 </p>
               </Card>
             ) : null}
+
+            <div className="flex flex-col items-center gap-4 pt-6 text-center">
+              <p className="text-lg font-semibold text-slate-200">Know someone who reckons they can beat Wellington?</p>
+              {shareButton("end")}
+            </div>
           </>
         )}
 

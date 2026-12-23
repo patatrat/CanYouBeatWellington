@@ -25,3 +25,9 @@ export function shareMessage({ isGood, stats }: Pick<VerdictCard, "isGood" | "st
   // A special date has overruled the weather, so the figures don't explain it.
   return answer;
 }
+
+// The marker only lets Umami count visits from shared links.
+export const wrappedShareUrl = (siteUrl: string, year: number): string => `${siteUrl}/wrapped/${year}?s=share`;
+
+export const wrappedShareMessage = (year: number, goodDays: number, isPartialYear: boolean): string =>
+  `Wellington Wrapped ${year}: you couldn't beat Wellington ${goodDays} ${goodDays === 1 ? "time" : "times"}${isPartialYear ? " so far" : ""}.`;
