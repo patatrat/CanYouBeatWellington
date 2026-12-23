@@ -1,44 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { ImageResponse } from "next/og";
+import { drawSaved } from "@/lib/og-image";
 import { cardDate, isCardId, readCard, type VerdictCard } from "@/lib/verdict-card";
 
-// Inter (SIL Open Font License, see assets/fonts). The renderer can't read
-// woff2 and only comes with a regular weight.
-const loadFonts = async () => {
-  const font = (weight: 500 | 900) => readFile(join(process.cwd(), `assets/fonts/inter-latin-${weight}-normal.woff`));
-  const [medium, black] = await Promise.all([font(500), font(900)]);
-  return [
-    { name: "Inter", data: medium, weight: 500 as const, style: "normal" as const },
-    { name: "Inter", data: black, weight: 900 as const, style: "normal" as const },
-  ];
-};
-let fonts: ReturnType<typeof loadFonts> | undefined;
-
-const notFound = () => new Response("Not found", { status: 404 });
-
-// A picture never changes under its address, so the CDN keeps it for as long
-// as it can. It's drawn again only for a new region or after a deploy.
-const CACHE = "public, max-age=31536000, s-maxage=31536000, immutable";
-
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  if (!isCardId(id)) return notFound();
-
-  let card: VerdictCard | null;
-  try {
-    card = await readCard(id);
-  } catch {
-    return new Response("Storage unavailable", { status: 503 });
-  }
-  if (!card) return notFound();
-
-  return new ImageResponse(<Card card={card} />, {
-    width: 1200,
-    height: 630,
-    fonts: await (fonts ??= loadFonts()),
-    headers: { "Cache-Control": CACHE },
-  });
+  return drawSaved((await params).id, isCardId, readCard, (card) => <Card card={card} />);
 }
 
 // The home page's look. Everything is centred because some apps crop the

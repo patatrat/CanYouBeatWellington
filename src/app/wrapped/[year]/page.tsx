@@ -1,4 +1,5 @@
 import { SITE_URL, pageMetadata } from "@/lib/page-metadata";
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { format, parseISO } from "date-fns";
@@ -12,6 +13,7 @@ import {
   viewableWrappedYears,
   wrappedReleaseDate,
 } from "@/lib/wrapped-release";
+import { buildWrappedCard, saveWrappedCard, wrappedCardAlt } from "@/lib/wrapped-card";
 import { computeWrapped, type Streak, type VoteReason, type VotedDay } from "@/utils/wrappedStats";
 import { wrappedShareMessage, wrappedShareUrl } from "@/utils/shareMessage";
 import ShareButton from "@/components/ShareButton";
@@ -62,12 +64,21 @@ const parseYear = (raw: string): number | null => {
   return year >= FIRST_WRAPPED_YEAR && year <= currentYear ? year : null;
 };
 
+// Shared by the page and its share picture, so a rebuild queries once.
+const getYear = cache(async (year: number, today: string) => {
+  const records = await getHistoricalRecords(`${year}-01-01`, `${year}-12-31`);
+  return { records, stats: computeWrapped(year, records, today) };
+});
+
 type Params = { params: Promise<{ year: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const year = parseYear((await params).year);
   const today = getTodaysNZTDate();
   if (year === null || !canViewWrapped(year, today)) return {};
+  const { records, stats } = await getYear(year, today);
+  const card = stats.recordedDays > 0 ? buildWrappedCard(year, records, today, stats.isPartialYear) : null;
+  const id = card && (await saveWrappedCard(card));
   return {
     // Its own share tags too: without them a shared link previews as the
     // home page (Next replaces the layout's openGraph rather than merging).
@@ -75,6 +86,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       title: `Wellington Wrapped ${year} | Can You Beat Wellington?`,
       description: `A year of Wellington weather, judged: every good day, bad day and windy day of ${year}.`,
       path: `/wrapped/${year}`,
+      shareTitle: `Wellington Wrapped ${year}`,
+      image: card && id ? { url: `${SITE_URL}/og/wrapped/${id}`, alt: wrappedCardAlt(card) } : undefined,
     }),
     // Drafts are never indexed, wherever they're viewed.
     robots: isWrappedReleased(year, today) ? undefined : { index: false, follow: false },
@@ -192,12 +205,11 @@ export default async function WrappedPage({ params }: Params) {
   const today = getTodaysNZTDate();
   if (year === null || !canViewWrapped(year, today)) notFound();
 
-  const [records, recordedWarnings] = await Promise.all([
-    getHistoricalRecords(`${year}-01-01`, `${year}-12-31`),
+  const [{ records, stats: s }, recordedWarnings] = await Promise.all([
+    getYear(year, today),
     getRecordedWarnings(),
   ]);
   const warningDays = warningsByDay(recordedWarnings);
-  const s = computeWrapped(year, records, today);
   const released = isWrappedReleased(year, today);
   const years = viewableWrappedYears(today);
   const prevYear = years.includes(year - 1) ? year - 1 : null;
