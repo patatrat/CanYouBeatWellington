@@ -54,6 +54,8 @@ export async function GET(req: NextRequest) {
   revalidatePath('/about');
   revalidatePath('/wrapped');
   revalidatePath('/wrapped/[year]', 'page');
+  // Lists each Wrapped year once it's released.
+  revalidatePath('/sitemap.xml');
 
   if (!todayRecord) {
     return NextResponse.json({ ok: true, stored, retries, fanout: 'skipped — no record for today' });
