@@ -36,6 +36,8 @@ import {
 import { SPECIAL_BACKGROUNDS } from "@/utils/specialBackgrounds";
 import WeatherStat from "@/components/WeatherStat";
 import VotingButtons from "@/components/VotingButtons";
+import ShareVerdict from "@/components/ShareVerdict";
+import { shareMessage, shareUrl } from "@/utils/shareMessage";
 import ForecastStrip from "@/components/ForecastStrip";
 import { forecastHighlightsByDate } from "@/utils/forecastHighlights";
 import SpecialDateEffect from "@/components/SpecialDateEffect";
@@ -182,6 +184,10 @@ export default async function HomePage() {
   const faintText = onDark ? "text-slate-400" : "text-gray-400";
   const mutedHover = onDark ? "hover:text-white" : "hover:text-gray-800";
 
+  const shareButton = (
+    <ShareVerdict message={shareMessage(card)} url={shareUrl(SITE_URL, today)} verdict={isGood ? "good" : "bad"} />
+  );
+
   return (
     <div className={`min-h-screen flex flex-col transition-colors duration-700 ${bgClass}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_JSON_LD) }} />
@@ -267,8 +273,8 @@ export default async function HomePage() {
           />
         </div>
 
-        {/* Voting */}
-        {canVote && (
+        {/* Voting and sharing */}
+        {canVote ? (
           <VotingButtons
             key={today}
             date={today}
@@ -276,7 +282,11 @@ export default async function HomePage() {
             disagreeCount={todaysRecord?.disagree_count ?? 0}
             verdict={isGood ? "good" : "bad"}
             season={seasonLabel}
-          />
+          >
+            {shareButton}
+          </VotingButtons>
+        ) : (
+          shareButton
         )}
 
         {/* Forecast */}
