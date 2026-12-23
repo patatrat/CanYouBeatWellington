@@ -36,7 +36,7 @@ import {
 import { SPECIAL_BACKGROUNDS } from "@/utils/specialBackgrounds";
 import WeatherStat from "@/components/WeatherStat";
 import VotingButtons from "@/components/VotingButtons";
-import ShareVerdict from "@/components/ShareVerdict";
+import ShareButton from "@/components/ShareButton";
 import { shareMessage, shareUrl } from "@/utils/shareMessage";
 import ForecastStrip from "@/components/ForecastStrip";
 import { forecastHighlightsByDate } from "@/utils/forecastHighlights";
@@ -185,7 +185,13 @@ export default async function HomePage() {
   const mutedHover = onDark ? "hover:text-white" : "hover:text-gray-800";
 
   const shareButton = (
-    <ShareVerdict message={shareMessage(card)} url={shareUrl(SITE_URL, today)} verdict={isGood ? "good" : "bad"} />
+    <ShareButton
+      message={shareMessage(card)}
+      url={shareUrl(SITE_URL, today)}
+      title="Share today's verdict"
+      eventData={{ page: "home", verdict: isGood ? "good" : "bad" }}
+      onDark={onDark}
+    />
   );
 
   return (
