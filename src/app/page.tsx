@@ -4,7 +4,7 @@ import { addDays, format, parseISO, subDays } from "date-fns";
 import { isGoodWeatherDay } from "@/utils/rulesStorage";
 import { getTodaysVerdict } from "@/lib/todays-verdict";
 import { saveCard, cardAlt } from "@/lib/verdict-card";
-import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL, pageMetadata } from "@/lib/page-metadata";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME, SITE_URL, pageMetadata } from "@/lib/page-metadata";
 import {
   getScenario,
   pickQuip,
@@ -61,6 +61,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const id = await saveCard(card);
   return pageMetadata({
     title: HOME_TITLE,
+    shareTitle: SITE_NAME,
     description: HOME_DESCRIPTION,
     path: "/",
     image: id ? { url: `${SITE_URL}/og/${id}`, alt: cardAlt(card) } : undefined,
