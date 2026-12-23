@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { OLD_ACTOR, NEW_ACTOR } from '@/lib/ap-identity';
-import { SITE_URL as CANONICAL_URL, pageMetadata, HOME_TITLE, HOME_DESCRIPTION } from '@/lib/page-metadata';
+import { SITE_URL as CANONICAL_URL, SITE_NAME, pageMetadata, HOME_TITLE, HOME_DESCRIPTION } from '@/lib/page-metadata';
 import './globals.css';
 
 // CANONICAL_URL is the human-facing address used for Open Graph/Twitter
@@ -14,6 +14,7 @@ import './globals.css';
 // tell Google every page is a duplicate of the home page.
 const { title, description, openGraph, twitter } = pageMetadata({
   title: HOME_TITLE,
+  shareTitle: SITE_NAME,
   description: HOME_DESCRIPTION,
   path: '/',
 });

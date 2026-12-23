@@ -16,6 +16,8 @@ interface PageMetadataInput {
   description: string;
   // Path from the site root, e.g. "/about". "/" for the home page.
   path: string;
+  // Headline for link previews, if it should differ from the page title.
+  shareTitle?: string;
   // Share picture (1200x630), if not the usual Wellington photo.
   image?: { url: string; alt: string };
 }
@@ -25,7 +27,7 @@ interface PageMetadataInput {
 // object wholesale rather than merging it, so a page that set only its own
 // title would otherwise keep the layout's share tags, and every page shared
 // as if it were the home page (same og:title, og:url pointing at "/").
-export function pageMetadata({ title, description, path, image }: PageMetadataInput): Metadata {
+export function pageMetadata({ title, description, path, shareTitle = title, image }: PageMetadataInput): Metadata {
   const url = path === '/' ? SITE_URL : `${SITE_URL}${path}`;
   const picture = { url: OG_IMAGE, ...image };
   return {
@@ -33,7 +35,7 @@ export function pageMetadata({ title, description, path, image }: PageMetadataIn
     description,
     alternates: { canonical: path },
     openGraph: {
-      title,
+      title: shareTitle,
       description,
       url,
       siteName: SITE_NAME,
@@ -43,7 +45,7 @@ export function pageMetadata({ title, description, path, image }: PageMetadataIn
     },
     twitter: {
       card: 'summary_large_image',
-      title,
+      title: shareTitle,
       description,
       images: [picture],
     },
