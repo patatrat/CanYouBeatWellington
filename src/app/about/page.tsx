@@ -40,6 +40,13 @@ export default function AboutPage() {
             But how often is it actually true?`}
           </p>
           <p>
+            Since 2020, about one day in five has been a good one.{" "}
+            <Link href="/wrapped" className="text-amber-700 hover:text-amber-900 underline underline-offset-2">
+              Wellington Wrapped
+            </Link>{" "}
+            has the count for each year.
+          </p>
+          <p>
             Every day, real weather data for Wellington is fetched and checked against three conditions.
             If all three pass, it&apos;s a good day. If not, well. Wellington.
           </p>
