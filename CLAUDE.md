@@ -114,8 +114,9 @@ Known per-call CPU (Observability → Functions, Dec 2026): inbox POST ~50ms, ho
 
 ## Analytics (Umami)
 Use the `umami` MCP tools with websiteId `c5f9b81d-1e6f-4863-98bc-dffa48a21563`.
-Only `canyoubeatwellington.nz` is tracked (`data-domains` in `layout.tsx`); staging and preview visits aren't recorded. Data before 2026-11-06 includes some staging-preview hostnames, so filter by hostname for older figures.
+Only `canyoubeatwellington.nz` is tracked (`data-domains` in `src/components/Analytics.tsx`); staging and preview visits aren't recorded. Data before 2026-11-06 includes some staging-preview hostnames, so filter by hostname for older figures.
 `list_websites` returns nothing for this view-only login. That's expected, not an error.
+`home_screen_open` counts visits from the site's own icon (a phone's home screen, or installed on a computer). Umami's page views can't show that.
 
 ---
 
@@ -205,6 +206,7 @@ Brainstormed while adding the feels-like/snow tiers, no quip text written yet �
 
 ## Changelog
 
+- **2026-12-27** — Visits from the site's own icon now send an Umami `home_screen_open` event, to learn how many people could get phone notifications (iPhones only allow them from the home screen). The tracker tag moved from `layout.tsx` to `src/components/Analytics.tsx`, unchanged, so it can send the event once it has loaded: at most one per page load, none while moving between pages. The check is `openedFromIcon()` in `src/lib/home-screen.ts`. It counts existing icons too, which a marker in the manifest's `start_url` wouldn't. No hosting impact.
 - **2026-12-27** — The About page answers its own title, "How Often Is That True?": "Since 2020, about one day in five has been a good one", with a link to Wrapped for each year's count. The figure is typed in, not worked out: 22% (560 of 2,553 days). Check it each New Year, since past 22.5% "one in four" is closer. 1News's 2023 figure of 7% used stricter rules, so don't quote the two together without saying so. No hosting impact.
 - **2026-12-27** — New home page title for search results: "You Can't Beat Wellington on a Good Day. Can You Today?" The old one was 66 characters, long enough to be cut off, and didn't say the page answers for today. Keep its question the one the page answers: there, NO means a good day, so "Is Today One?" (tried on staging) reads backwards. Searches for the saying showed the site 466 times in three months for 21 clicks (4.5%, average position 4.5), so compare from late February 2027. Don't put the actual verdict in the title or description: Google's copy can be days old. Link previews keep their own headline. No hosting impact.
 - **2026-12-27** — Fixed the About page's rules table. It was typed in by hand and said May and June need 16°C (it's 14°C) and that no rain at all is allowed (it's up to 0.1 mm). It now reads `SEASONS` from `rulesStorage.ts`, so it can't drift from the real rules. No hosting impact.

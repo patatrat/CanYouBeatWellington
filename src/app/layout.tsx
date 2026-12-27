@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import Script from 'next/script';
+import Analytics from '@/components/Analytics';
 import { OLD_ACTOR, NEW_ACTOR } from '@/lib/ap-identity';
 import { SITE_URL as CANONICAL_URL, SITE_NAME, pageMetadata, HOME_TITLE, HOME_DESCRIPTION } from '@/lib/page-metadata';
 import './globals.css';
@@ -70,18 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       ))}
       <body>
         {children}
-        {/* Self-hosted Umami — vercel.json's CSP already allows this origin
-            in script-src and connect-src. data-domains limits tracking to the
-            real site, so staging/preview deployments and localhost don't get
-            counted. www and the old radomski.co.nz address redirect here
-            before the page loads, so they're still covered. */}
-        <Script
-          src="https://analytics.radomski.co.nz/script.js"
-          data-website-id="c5f9b81d-1e6f-4863-98bc-dffa48a21563"
-          data-domains="canyoubeatwellington.nz"
-          data-performance="true"
-          strategy="afterInteractive"
-        />
+        <Analytics />
       </body>
     </html>
   );
