@@ -4,9 +4,11 @@ export const SITE_URL = 'https://canyoubeatwellington.nz';
 export const SITE_NAME = 'Can You Beat Wellington?';
 export const OG_IMAGE = `${SITE_URL}/canyoubeatwellington_og_image.jpg`;
 
-// Short enough (54 characters) for Google to show whole. The site's name isn't
+// Short enough (55 characters) for Google to show whole. The site's name isn't
 // in it: Google normally shows that separately, from the WebSite JSON-LD.
-export const HOME_TITLE = "You Can't Beat Wellington on a Good Day. Is Today One?";
+// Its question has to be the one the page answers. There, NO means a good day,
+// so a title asking "Is today one?" would read backwards.
+export const HOME_TITLE = "You Can't Beat Wellington on a Good Day. Can You Today?";
 // Deliberately apostrophe-free, unlike the title above — some link-unfurlers
 // display the HTML-escaped &#x27; literally instead of decoding it back to
 // an apostrophe, and this string is what most platforms fall back to for
