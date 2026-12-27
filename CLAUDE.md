@@ -20,7 +20,7 @@ A "good day" requires ALL of (thresholds vary by season — see `rulesStorage.ts
 - Max wind speed < 30 km/h (year-round)
 - Daytime rain ≤ 0.1mm (year-round) — a trace tolerance, not a literal zero (see Changelog, 2026-08-10)
 
-Six seasons: Summer (Jan–Mar), Autumn (Apr–Jun), Winter (Jul–Aug), Spring 1 (Sep), Shitsville (Oct–Nov), Spring 2 (Dec).
+Six seasons: Summer (Jan–Mar), Autumn (Apr–Jun), Winter (Jul–Aug), Spring 1 (Sep), Shitsville (Oct–Nov), Spring 2 (Dec). The rules split Autumn in two: 16°C in April, 14°C in May and June ("Late Autumn").
 Computed at runtime from `rulesStorage.ts` — not stored in DB, so rules can change freely.
 Data source: Open-Meteo API (free, no key required).
 
@@ -205,6 +205,7 @@ Brainstormed while adding the feels-like/snow tiers, no quip text written yet �
 
 ## Changelog
 
+- **2026-12-27** — Fixed the About page's rules table. It was typed in by hand and said May and June need 16°C (it's 14°C) and that no rain at all is allowed (it's up to 0.1 mm). It now reads `SEASONS` from `rulesStorage.ts`, so it can't drift from the real rules. No hosting impact.
 - **2026-12-24** — The sitemap lists the released Wrapped years (missed at launch on the 19th). New years join by themselves: the daily cron now also revalidates `/sitemap.xml`, one tiny static rebuild a day. Tested in `src/__tests__/sitemap.test.ts`.
 - **2026-12-23** — Other sites can embed today's verdict. `/widget` is a plain HTML card with no scripts, cookies or votes (`src/lib/widget-html.ts`); `/embed` shows it with the code to copy, linked from the About page. **`/widget` must keep working at that address**: it's pasted into other people's sites. It's the only page other sites may frame: `next.config.ts` gives it its own CSP (`WIDGET_CSP`) and `vercel.json` leaves `X-Frame-Options` off it; every other page is unchanged, and a test covers both. Our own CSP now allows `frame-src 'self'`, for the preview on `/embed`. The quip choice moved from `page.tsx` to `getVerdictLine()` (`src/lib/verdict-line.ts`), shared by both; pools are random, so the two can show different lines. Clicks arrive as `/?s=widget` in Umami, copies as `copy_embed_code`; embed views aren't tracked. Cost: at most an hourly rebuild (estimated 1–5 minutes of CPU a month), and views come from the CDN cache but count towards the shared 1M monthly requests. The "Cached pages" CI check covers `/widget`.
 - **2026-12-23** — Wrapped pages have their own share picture: the year's good-day count over its grid of days, headed "Wellington Wrapped <year>". Same mechanism as the home page's: saved to KV on each rebuild (`cybw:og:wrapped:<year>-<hash>`, `src/lib/wrapped-card.ts`) and drawn by `/og/wrapped/[id]`; the fonts, caching and refusals are shared in `src/lib/og-image.tsx`. 2026's address changes whenever its days do. Cost: seven small KV writes a day, plus one draw per new picture per CDN region or deploy.

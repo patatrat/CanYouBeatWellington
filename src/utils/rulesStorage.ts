@@ -31,7 +31,7 @@ interface Weather {
 // than failing on it, still self-corrects automatically if more rain
 // actually falls later: the same daytime sum picks it up on the next fetch,
 // no separate "did it really happen" tracking needed.
-const SEASONS: Season[] = [
+export const SEASONS: readonly Season[] = [
   { label: 'Summer',      months: [0, 1, 2],  minTemp: 19, maxWind: 30, maxRain: 0.1 },
   { label: 'Autumn',      months: [3],         minTemp: 16, maxWind: 30, maxRain: 0.1 },
   { label: 'Late Autumn', months: [4, 5],      minTemp: 14, maxWind: 30, maxRain: 0.1 },
