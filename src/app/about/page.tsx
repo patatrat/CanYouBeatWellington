@@ -5,6 +5,7 @@ import ShareButtons from "@/components/ShareButtons";
 import FediverseHandle from "@/components/FediverseHandle";
 import SiteNav from "@/components/SiteNav";
 import { pageMetadata } from "@/lib/page-metadata";
+import { SEASONS } from "@/utils/rulesStorage";
 
 // Leads with the saying exactly as people search it. Search Console shows the
 // slogan searches landing on this page far more than on any other.
@@ -14,14 +15,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/about",
 });
 
-const SEASONS = [
-  { season: "Summer", months: "Jan, Feb, Mar", temp: "19°C", wind: "30 km/h", rain: "0 mm" },
-  { season: "Autumn", months: "Apr, May, Jun", temp: "16°C", wind: "30 km/h", rain: "0 mm" },
-  { season: "Winter", months: "Jul, Aug", temp: "13°C", wind: "30 km/h", rain: "0 mm" },
-  { season: "Spring 1", months: "Sep", temp: "14°C", wind: "30 km/h", rain: "0 mm" },
-  { season: "Shitsville", months: "Oct, Nov", temp: "16°C", wind: "30 km/h", rain: "0 mm" },
-  { season: "Spring 2", months: "Dec", temp: "18°C", wind: "30 km/h", rain: "0 mm" },
-];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export default function AboutPage() {
   return (
@@ -79,13 +73,13 @@ export default function AboutPage() {
                 </tr>
               </thead>
               <tbody>
-                {SEASONS.map(({ season, months, temp, wind, rain }) => (
-                  <tr key={season} className="border-b border-amber-100">
-                    <td className="py-2 pr-4 font-medium">{season}</td>
-                    <td className="py-2 pr-4 text-gray-500">{months}</td>
-                    <td className="py-2 pr-4">{temp}</td>
-                    <td className="py-2 pr-4">{wind}</td>
-                    <td className="py-2">{rain}</td>
+                {SEASONS.map(({ label, months, minTemp, maxWind, maxRain }) => (
+                  <tr key={label} className="border-b border-amber-100">
+                    <td className="py-2 pr-4 font-medium">{label}</td>
+                    <td className="py-2 pr-4 text-gray-500">{months.map((m) => MONTHS[m]).join(", ")}</td>
+                    <td className="py-2 pr-4">{minTemp}°C</td>
+                    <td className="py-2 pr-4">{maxWind} km/h</td>
+                    <td className="py-2">{maxRain} mm</td>
                   </tr>
                 ))}
               </tbody>
@@ -93,9 +87,10 @@ export default function AboutPage() {
           </div>
 
           <p>
-            The wind and rain thresholds are the same year-round. Rain is rain. And 30 km/h is genuinely
-            light wind for Wellington: the old 20 km/h threshold applied to only 12% of all days across
-            six years of data.
+            Autumn gets two rows because the bar drops in May, once it&apos;s properly colder. The wind and
+            rain thresholds are the same year-round. Rain is rain, though a trace of it (0.1 mm or less)
+            gets let off. And 30 km/h is genuinely light wind for Wellington: the old 20 km/h threshold
+            applied to only 12% of all days across six years of data.
           </p>
           <p>
             Some months naturally produce very few good days under these rules, and the rules don&apos;t try
