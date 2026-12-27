@@ -6,8 +6,7 @@ import {
   pickSeverityQuip,
   isGreatDay,
   pickGreatDayQuip,
-  isAlmostGoodDay,
-  pickAlmostGoodDayQuip,
+  pickCloseCallQuip,
   pickStreakQuip,
   pickStreakBrokenQuip,
   pickDeadCalmQuip,
@@ -58,21 +57,24 @@ export async function getVerdictLine({
     isGoodWeatherDay(tomorrow, tomorrow.date);
   // Precedence: a special date's fixed quip_override always wins (sporting
   // results etc, where the weather is beside the point); then an extreme
-  // wind/rain reading; then a special date's own scenario-specific line
-  // (e.g. Christmas Day's rainy-day quip), if it has one for today's
-  // scenario; then a multi-day good streak (a bigger surprise than today
-  // alone being extra good). After that, a good day that ends a run of 7+
-  // bad ones gets a drought-over line; a bad day gets, in order, a line
-  // about the good run it just ended, the bad run it extends (7+ days), or
-  // tomorrow looking good. Then a day that clears the good-day bar by a
-  // wide margin; a good weekend day or Monday; a razor-thin
-  // temperature-only miss; otherwise the standard scenario quip. Dead calm
-  // (under 5 km/h) sits just after the extreme-weather tiers, being rarer.
+  // wind/rain reading; then dead calm (under 5 km/h, rarer still); then a
+  // special date's own scenario-specific line (e.g. Christmas Day's rainy-day
+  // quip), if it has one for today's scenario. A bad day that only just
+  // missed comes next, ahead of everything else a bad day could say (dead calm
+  // included), so a close call is always called one. Then a multi-day good
+  // streak (a bigger surprise than today alone being extra good). After that,
+  // a good day that ends a run of 7+ bad ones gets a drought-over line; a bad
+  // day gets, in order, a line about the good run it just ended, the bad run
+  // it extends (7+ days), or tomorrow looking good. Then a day that clears
+  // the good-day bar by a wide margin; a good weekend day or Monday;
+  // otherwise the standard scenario quip.
+  const closeCall = isGood ? null : pickCloseCallQuip(effectiveWeather, rules);
   return (
     special?.quip_override ??
     pickSeverityQuip({ ...effectiveWeather, windDirection: liveWeather.windDirection }) ??
-    pickDeadCalmQuip(effectiveWeather.windSpeed) ??
+    (closeCall ? null : pickDeadCalmQuip(effectiveWeather.windSpeed)) ??
     (special ? getSpecialDayQuip(special, effectiveWeather, rules) : null) ??
+    closeCall ??
     pickStreakQuip(streak) ??
     (isGood
       ? (weatherIsGood ? pickDroughtOverQuip(priorBadRun) : null)
@@ -81,9 +83,6 @@ export async function getVerdictLine({
         pickTomorrowQuip(tomorrowLooksGood, (dayOfWeek + 1) % 7)) ??
     (isGreatDay(effectiveWeather, rules.minTemp) ? pickGreatDayQuip() : null) ??
     (isGood && weatherIsGood ? pickDayOfWeekGoodQuip(dayOfWeek) : null) ??
-    (isAlmostGoodDay(effectiveWeather.temperature, rules.minTemp, windMet, rainMet)
-      ? pickAlmostGoodDayQuip()
-      : null) ??
     pickQuip(getScenario(tempMet, windMet, rainMet), {
       windDirection: liveWeather.windDirection,
       month: Number(today.slice(5, 7)),

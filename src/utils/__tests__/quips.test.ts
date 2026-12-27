@@ -6,9 +6,9 @@ import {
   isGreatDay,
   pickGreatDayQuip,
   GREAT_DAY_QUIPS,
-  isAlmostGoodDay,
-  pickAlmostGoodDayQuip,
-  ALMOST_GOOD_DAY_QUIPS,
+  getCloseMisses,
+  pickCloseCallQuip,
+  CLOSE_CALL_QUIPS,
   pickStreakQuip,
   STREAK_QUIPS,
   pickStreakBrokenQuip,
@@ -165,39 +165,58 @@ describe("pickStreakQuip", () => {
   });
 });
 
-describe("isAlmostGoodDay", () => {
-  const minTemp = 13;
+describe("getCloseMisses", () => {
+  const rules = { minTemp: 13, maxWind: 30, maxRain: 0.1 };
+  const misses = (temperature: number, windSpeed: number, rain: number) =>
+    getCloseMisses({ temperature, windSpeed, rain }, rules);
 
-  it("true when temp is under a degree short of the minimum, wind/rain both pass", () => {
-    expect(isAlmostGoodDay(12.3, minTemp, true, true)).toBe(true);
+  it("is empty on a good day, right up to the limits", () => {
+    expect(misses(15, 10, 0)).toEqual([]);
+    expect(misses(13, 29.99, 0.1)).toEqual([]);
   });
 
-  it("true right at the edge — just under a full degree short", () => {
-    expect(isAlmostGoodDay(12.01, minTemp, true, true)).toBe(true);
+  it("temperature: under a degree short", () => {
+    expect(misses(12.99, 10, 0)).toEqual(["TEMP"]);
+    expect(misses(12.01, 10, 0)).toEqual(["TEMP"]);
+    expect(misses(12, 10, 0)).toEqual([]);
   });
 
-  it("false a full degree or more short of the minimum", () => {
-    expect(isAlmostGoodDay(12, minTemp, true, true)).toBe(false);
-    expect(isAlmostGoodDay(10, minTemp, true, true)).toBe(false);
+  it("wind: under 3 km/h over", () => {
+    expect(misses(15, 30, 0)).toEqual(["WIND"]);
+    expect(misses(15, 32.99, 0)).toEqual(["WIND"]);
+    expect(misses(15, 33, 0)).toEqual([]);
   });
 
-  it("false when temperature already meets the minimum", () => {
-    expect(isAlmostGoodDay(13, minTemp, true, true)).toBe(false);
-    expect(isAlmostGoodDay(15, minTemp, true, true)).toBe(false);
+  it("rain: up to 0.5 mm, including an unrounded live sum a hair over", () => {
+    expect(misses(15, 10, 0.2)).toEqual(["RAIN"]);
+    expect(misses(15, 10, 0.1 + 0.2 + 0.2)).toEqual(["RAIN"]);
+    expect(misses(15, 10, 0.6)).toEqual([]);
   });
 
-  it("false when wind doesn't meet the good-day threshold", () => {
-    expect(isAlmostGoodDay(12.5, minTemp, false, true)).toBe(false);
-  });
-
-  it("false when rain doesn't meet the good-day threshold", () => {
-    expect(isAlmostGoodDay(12.5, minTemp, true, false)).toBe(false);
+  it("lists every near miss, but only when nothing missed by more", () => {
+    expect(misses(12.9, 10, 0.2)).toEqual(["TEMP", "RAIN"]);
+    expect(misses(12.5, 31, 0.3)).toEqual(["TEMP", "WIND", "RAIN"]);
+    expect(misses(12.9, 45, 0)).toEqual([]);
+    expect(misses(8, 10, 0.2)).toEqual([]);
   });
 });
 
-describe("pickAlmostGoodDayQuip", () => {
-  it("returns a quip from the almost-good-day list", () => {
-    expect(ALMOST_GOOD_DAY_QUIPS).toContain(pickAlmostGoodDayQuip());
+describe("pickCloseCallQuip", () => {
+  const rules = { minTemp: 13, maxWind: 30, maxRain: 0.1 };
+  const { ANY, ONE, TEMP, WIND, RAIN, SEVERAL } = CLOSE_CALL_QUIPS;
+
+  it("returns null when it wasn't close", () => {
+    expect(pickCloseCallQuip({ temperature: 15, windSpeed: 10, rain: 0 }, rules)).toBeNull();
+    expect(pickCloseCallQuip({ temperature: 5, windSpeed: 45, rain: 12 }, rules)).toBeNull();
+  });
+
+  it("picks from the general lines plus the ones for what missed", () => {
+    for (let i = 0; i < 50; i++) {
+      expect([...ANY, ...ONE, ...TEMP]).toContain(pickCloseCallQuip({ temperature: 12.5, windSpeed: 10, rain: 0 }, rules));
+      expect([...ANY, ...ONE, ...WIND]).toContain(pickCloseCallQuip({ temperature: 15, windSpeed: 31, rain: 0 }, rules));
+      expect([...ANY, ...ONE, ...RAIN]).toContain(pickCloseCallQuip({ temperature: 15, windSpeed: 10, rain: 0.3 }, rules));
+      expect([...ANY, ...SEVERAL]).toContain(pickCloseCallQuip({ temperature: 12.9, windSpeed: 10, rain: 0.2 }, rules));
+    }
   });
 });
 
