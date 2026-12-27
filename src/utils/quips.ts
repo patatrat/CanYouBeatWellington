@@ -36,18 +36,15 @@ export const QUIPS = {
     "Would've been perfect. Cheers, wind.",
     "Temperature? ✓  Rain? ✓  Wind? Absolutely not.",
     "Wellington remembered it has a personality.",
-    "So close. The wind had other plans.",
     "🎵 Sway 🎵 Bic Runga, starring every tree in Wellington. Probably.",
   ],
 
   // Rain is the only failure (temp ✓, wind ✓, rain ✗)
   RAIN_ONLY: [
-    "So close. Then it rained.",
     "Calm, warm — and of course, raining.",
     "The rain didn't get the memo.",
     "Good vibes, bad drizzle.",
     "Perfect, apart from the wet bit.",
-    "Almost a pearler. Almost.",
     "🎵 Don't go out in the rain 🎵 Dragon had it right.",
     "🎵 Everywhere you go, you always take the weather with you 🎵 Please leave it at home today.",
   ],
@@ -305,39 +302,86 @@ export const isGreatDay = (
 
 export const pickGreatDayQuip = (): string => pick([...GREAT_DAY_QUIPS]);
 
-// "Almost good" — a near-miss on temperature specifically: wind and rain
-// both clear the normal good-day bar (reuses the caller's own windMet/
-// rainMet rather than a separate hardcoded threshold, unlike isGreatDay's
-// stricter bar above), and temperature falls short of the seasonal minimum
-// by less than a full degree. Checked ahead of the plain TEMP_ONLY scenario
-// quip so a razor-thin miss reads differently from an ordinary cold day.
-export const isAlmostGoodDay = (
-  temperature: number,
-  minTemp: number,
-  windMet: boolean,
-  rainMet: boolean,
-): boolean => windMet && rainMet && temperature < minTemp && minTemp - temperature < 1;
+// ── Close calls ──────────────────────────────────────────────────────────────
+// A bad day that only just missed: every check it failed was failed by less
+// than a degree, less than 3 km/h, or with no more than 0.5 mm of rain. That's
+// about one bad day in five, and people vote against the verdict on these far
+// more than on other days, so the line always says how close it was (see the
+// precedence in verdict-line.ts).
+export const CLOSE_CALL_QUIPS = {
+  // Fit any close call
+  ANY: [
+    'To borrow a quote from Maxwell Smart — "Missed it by that much." 🤏',
+    "YCBWOAAGD — You can't beat Wellington on an almost good day.",
+    "So close you could almost call it. Almost.",
+    "The line has to be drawn somewhere.",
+    "Rules are rules, even when it's this close.",
+    "If every day was a good day, none of them would be.",
+  ],
 
-export const ALMOST_GOOD_DAY_QUIPS = [
-  'To borrow a quote from Maxwell Smart — "Missed it by that much." 🤏',
-  "New Zealand might have two degrees of separation, but we're less than one degree away from a good day today.",
-  "YCBWOAAGD — You can't beat Wellington on an almost good day.",
-  "As Meat Loaf would say — two out of three ain't bad.",
-  "So close you could almost call it. Almost.",
-  "Under a degree off. The thermometer's being petty.",
-  "Calm, dry, and one jumper short of perfect.",
-] as const satisfies readonly string[];
+  // Only one check missed, whichever it was
+  ONE: ["As Meat Loaf would say — two out of three ain't bad."],
 
-export const pickAlmostGoodDayQuip = (): string => pick([...ALMOST_GOOD_DAY_QUIPS]);
+  TEMP: [
+    "New Zealand might have two degrees of separation, but we're less than one degree away from a good day today.",
+    "Under a degree off. The thermometer's being petty.",
+    "Calm, dry, and one jumper short of perfect.",
+    "We don't round up.",
+  ],
+
+  WIND: ["So close. The wind had other plans."],
+
+  RAIN: [
+    "So close. Then it rained.",
+    "Almost a pearler. Almost.",
+    "Barely enough rain to wet the deck. It still counts.",
+    "Ruled out by about a teaspoon of rain.",
+  ],
+
+  // Two or three checks missed, all of them narrowly
+  SEVERAL: [
+    "Nothing's properly wrong with today. It's just not quite right either.",
+    "Near misses all round. They still count as misses.",
+    "Not awful, not good. Wellington's sitting on the fence.",
+  ],
+} as const satisfies Record<string, string[]>;
+
+interface DayWeather { temperature: number; windSpeed: number; rain: number }
+interface DayRules { minTemp: number; maxWind: number; maxRain: number }
+
+// The checks today only just missed. Empty on a good day, or when anything
+// missed by more than a whisker.
+export const getCloseMisses = (
+  { temperature, windSpeed, rain }: DayWeather,
+  { minTemp, maxWind, maxRain }: DayRules,
+): ("TEMP" | "WIND" | "RAIN")[] => {
+  const missed = [
+    { check: "TEMP" as const, failed: temperature < minTemp, close: temperature > minTemp - 1 },
+    { check: "WIND" as const, failed: windSpeed >= maxWind, close: windSpeed < maxWind + 3 },
+    // 0.5 mm as shown on the page. The live figure is an unrounded sum, so
+    // it can land a hair over.
+    { check: "RAIN" as const, failed: rain > maxRain, close: rain < maxRain + 0.45 },
+  ].filter(({ failed }) => failed);
+  return missed.every(({ close }) => close) ? missed.map(({ check }) => check) : [];
+};
+
+export const pickCloseCallQuip = (weather: DayWeather, rules: DayRules): string | null => {
+  const [miss, ...others] = getCloseMisses(weather, rules);
+  if (!miss) return null;
+  return pick([
+    ...CLOSE_CALL_QUIPS.ANY,
+    ...(others.length > 0 ? CLOSE_CALL_QUIPS.SEVERAL : [...CLOSE_CALL_QUIPS.ONE, ...CLOSE_CALL_QUIPS[miss]]),
+  ]);
+};
 
 // ── Good-day streak quips ────────────────────────────────────────────────────
 // Checked when today is good and at least one preceding day was too — takes
-// priority over isGreatDay/isAlmostGoodDay, since "N good days in a row" is a
-// more surprising fact than today individually clearing the bar by a wide
-// margin. Longer streaks (6+) reuse the 5-tier pool — there's no way to know
-// in advance how long a streak can realistically run in Wellington, so rather
-// than inventing wording for an arbitrary cutoff, the "mythical working week"
-// framing just keeps applying.
+// priority over isGreatDay, since "N good days in a row" is a more surprising
+// fact than today individually clearing the bar by a wide margin. Longer
+// streaks (6+) reuse the 5-tier pool — there's no way to know in advance how
+// long a streak can realistically run in Wellington, so rather than inventing
+// wording for an arbitrary cutoff, the "mythical working week" framing just
+// keeps applying.
 export const STREAK_QUIPS: Record<number, readonly string[]> = {
   2: [
     "Two good days in a row! Eat your heart out!",
@@ -412,7 +456,7 @@ export const STREAK_BROKEN_SCENARIO_QUIPS: Partial<Record<Scenario, readonly str
     "The wind's been saving itself up for today.",
   ],
   RAIN_ONLY: ["The good run's been rained off."],
-  TEMP_ONLY: ["Still dry, still calm, just not warm enough to count. So close to keeping it going."],
+  TEMP_ONLY: ["Still dry, still calm, just not warm enough to count."],
   ALL_BAD: ["If you're going to end a streak, end it properly. Cold, windy and wet."],
 };
 
