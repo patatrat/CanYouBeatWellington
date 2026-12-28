@@ -129,7 +129,10 @@ try {
   const pending = new Map();
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
-    pending.get(message.id)?.(message);
+    // Chrome also sends events, which have no id
+    const settle = pending.get(message.id);
+    if (typeof settle !== "function") return;
+    settle(message);
     pending.delete(message.id);
   };
   let nextId = 0;
