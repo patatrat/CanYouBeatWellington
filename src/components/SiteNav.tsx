@@ -56,6 +56,10 @@ const SiteNav = ({ current, onDark = false, aside }: SiteNavProps) => {
           <Link
             key={key}
             href={href}
+            // Loading these in advance took 6 of the 27 requests in a first
+            // visit, and Vercel's free plan caps requests. They're cached
+            // pages, so they open quickly without it.
+            prefetch={false}
             aria-label={label}
             className={`first:ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold shadow-sm transition-colors ${
               key === "wrapped" ? "wrapped-pill border-transparent text-white" : navButton

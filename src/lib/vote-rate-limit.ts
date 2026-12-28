@@ -1,12 +1,13 @@
 // A per-address cap on votes. Each browser gets one vote a day through its
 // token, but a script can mint new tokens freely, and every vote is a Neon
-// write. Generous enough for a shared office or flat; a flood stops here
+// write. High enough for phones, since a mobile network can put many customers
+// behind one address, and a news story sends a lot of them. A flood stops here
 // after a couple of KV commands instead of reaching the database.
 
 import { createHash } from "node:crypto";
 import { kv } from "@vercel/kv";
 
-export const VOTES_PER_ADDRESS_PER_HOUR = 20;
+export const VOTES_PER_ADDRESS_PER_HOUR = 200;
 
 // Votes and disagree reasons are counted separately, so answering the
 // follow-up question never uses up someone's votes.

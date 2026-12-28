@@ -148,6 +148,7 @@ export default async function HomePage() {
 
         {/* Season badge */}
         <Link
+          prefetch={false}
           href="/seasons"
           className={`text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full mb-4 transition-colors ${
             isShitsville ? "bg-slate-700 text-slate-100 hover:bg-slate-600" : "bg-amber-200 text-amber-800 hover:bg-amber-300"
