@@ -140,6 +140,12 @@ export default function AboutPage() {
           </p>
 
           <p className="pt-4 border-t border-amber-200">
+            This site is free, has no ads, and is run by one person in Wellington. If it made you smile, you can{" "}
+            <a href="https://ko-fi.com/canyoubeatwellington" data-umami-event="outbound_link" data-umami-event-link="kofi" target="_blank" rel="noopener" className="text-amber-700 hover:text-amber-900 underline underline-offset-2">
+              buy me a coffee <ExternalLink className="inline-block w-3.5 h-3.5 ml-0.5" />
+            </a>.
+          </p>
+          <p>
             Built by{" "}
             <a href="https://www.radomski.co.nz" data-umami-event="outbound_link" data-umami-event-link="radomski_site" target="_blank" rel="noopener" className="text-amber-700 hover:text-amber-900 underline underline-offset-2">
               Patrick Radomski <ExternalLink className="inline-block w-3.5 h-3.5 ml-0.5" />
