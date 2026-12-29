@@ -119,8 +119,10 @@ export default function AboutPage() {
             </a>
             , via Bridgy Fed.
           </p>
+
+          <h2 className="text-xl font-bold text-gray-800 pt-4">Add it to your phone</h2>
           <p>
-            You can also add this site to your phone&apos;s home screen like an app — see the{" "}
+            You can add this site to your phone&apos;s home screen, like an app. Here&apos;s the{" "}
             <a href="https://radomski.co.nz/blog/can-you-beat-wellington-on-your-mobile" data-umami-event="outbound_link" data-umami-event-link="blog_mobile_guide" target="_blank" rel="noopener" className="text-amber-700 hover:text-amber-900 underline underline-offset-2">
               step-by-step guide <ExternalLink className="inline-block w-3.5 h-3.5 ml-0.5" />
             </a>.
