@@ -242,7 +242,7 @@ export default function YearGrid({
       {showStats && stats.recordedDays > 0 ? (
         <dl className="mt-6 grid grid-cols-2 sm:grid-cols-5 gap-4">
           {[
-            [`${goodPct}%`, `of ${stats.recordedDays} days were good`],
+            [`${goodPct}%`, `of ${stats.recordedDays} ${stats.recordedDays === 1 ? "day was" : "days were"} good`],
             stats.longestRun
               ? [`${stats.longestRun.length} ${stats.longestRun.length === 1 ? "day" : "days"}`,
                  stats.longestRun.length === 1 ? `longest run, ${fmtDay(stats.longestRun.start)}` : `longest run, ${fmtDay(stats.longestRun.start)}–${fmtDay(stats.longestRun.end)}`]

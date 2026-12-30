@@ -47,6 +47,14 @@ export interface YearGrid {
 const DAY_MS = 86_400_000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
+// The year the history page opens on. In January the new year has next to
+// nothing in it, so last year (if there is one) makes a better first look.
+// `today` is an NZ calendar date, YYYY-MM-DD.
+export function openingYear(today: string, firstYear: number): number {
+  const year = Number(today.slice(0, 4));
+  return today.slice(5, 7) === "01" && year > firstYear ? year - 1 : year;
+}
+
 export function buildYearGrid(
   year: number,
   records: HistoryDay[],

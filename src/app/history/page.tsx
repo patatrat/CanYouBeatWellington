@@ -12,6 +12,7 @@ import { isPlaceholderRecord } from "@/utils/wrappedStats";
 import type { HistoryDay } from "@/types/db";
 import CalendarHistory from "@/components/CalendarHistory";
 import YearGrid from "@/components/YearGrid";
+import { openingYear } from "@/utils/yearGrid";
 import SiteNav from "@/components/SiteNav";
 import { pageMetadata } from "@/lib/page-metadata";
 
@@ -130,7 +131,7 @@ export default async function HistoryPage() {
             records={days}
             warningDays={warningDays}
             today={today}
-            initialYear={todayYear}
+            initialYear={openingYear(today, firstYear)}
             years={gridYears}
           />
         </Section>

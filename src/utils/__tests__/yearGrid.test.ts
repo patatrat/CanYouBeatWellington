@@ -1,11 +1,21 @@
 import { describe, it, expect } from 'vitest';
-import { buildYearGrid } from '../yearGrid';
+import { buildYearGrid, openingYear } from '../yearGrid';
 import type { DailyWeatherRecord } from '@/types/db';
 
 // Summer (Jan–Mar) rules: temp >= 19, wind < 30, rain <= 0.1.
 const rec = (date: string, temperature: number, wind_speed: number, rain: number): DailyWeatherRecord => ({
   date, temperature, wind_speed, rain,
   feels_like: null, snowfall: null, wind_direction: null, feels_like_max: null, sunniness: null, agree_count: 0, disagree_count: 0, created_at: '',
+});
+
+describe('openingYear', () => {
+  it('opens on last year through January, if there is one', () => {
+    expect(openingYear('2026-12-31', 2020)).toBe(2026);
+    expect(openingYear('2027-01-01', 2020)).toBe(2026);
+    expect(openingYear('2027-01-31', 2020)).toBe(2026);
+    expect(openingYear('2027-02-01', 2020)).toBe(2027);
+    expect(openingYear('2020-01-15', 2020)).toBe(2020);
+  });
 });
 
 describe('buildYearGrid', () => {
