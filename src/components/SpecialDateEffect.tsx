@@ -13,7 +13,9 @@ const SpecialDateEffect = ({ effect }: SpecialDateEffectProps) => {
     // Dynamically imported so its ~6kb only loads into the bundle on the
     // (rare) days an effect actually fires — zero cost on ordinary days.
     import("canvas-confetti").then(({ default: confetti }) => {
-      confetti({ particleCount: 150, spread: 90, origin: { y: 0.3 } });
+      // The library's default is a blob: web worker, which the site's
+      // Content-Security-Policy blocks: no error on the page, just no confetti.
+      confetti.create(undefined, { useWorker: false, resize: true })({ particleCount: 150, spread: 90, origin: { y: 0.3 } });
     });
   }, [effect]);
 

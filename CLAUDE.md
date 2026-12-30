@@ -204,6 +204,7 @@ Brainstormed while adding the feels-like/snow tiers, no quip text written yet �
 
 ## Changelog
 
+- **2026-12-31** — Confetti works on special dates again. `canvas-confetti` draws from a `blob:` web worker by default, which the Content-Security-Policy blocks, so it silently showed nothing. It now draws on the page itself (`useWorker: false`); the policy is unchanged. To check it, load the page with the policy on: `next dev` doesn't send it.
 - **2026-12-31** — "The year at a glance" on the history page opens on last year through January (`openingYear()` in `yearGrid.ts`), so it isn't nearly empty on New Year's Day. The new year is one tap away.
 - **2026-12-31** — Voting from yesterday's page no longer fails with "Couldn't record your vote". The home page is cached for an hour, so after midnight it could still show the day before, and every vote from it was refused. Now that vote refreshes the page (once per day, `claimNewDayRefresh()`), reloads it and says it's a new day. The old vote isn't carried over, since the verdict may have changed. Adds about one home page rebuild a day.
 - **2026-12-29** — About page has a "Support Can You Beat Wellington" section linking to `ko-fi.com/canyoubeatwellington`, just above "Built by". A plain link with no Ko-fi script, so no added load; clicks are tracked in Umami as `kofi`. The site is on Vercel Pro for now: before going back to Hobby (non-commercial use only), check with Vercel that a donation link is allowed, or remove it.
