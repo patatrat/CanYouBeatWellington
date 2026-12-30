@@ -6,10 +6,11 @@ import { allowVoteFrom, clientAddress } from "@/lib/vote-rate-limit";
 import { castVote, type VoteType } from "@/lib/votes";
 import { getTodaysNZTDate } from "@/lib/weather";
 import { recordDisagreeReason } from "@/lib/vote-reasons";
-import { claimVoteRefresh } from "@/lib/vote-refresh";
+import { claimNewDayRefresh, claimVoteRefresh } from "@/lib/vote-refresh";
 import { isValidReason, isVerdict, type Verdict } from "@/lib/disagree-reasons";
 
 const VALID_TYPES: VoteType[] = ["agree", "disagree"];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Server Actions are a public HTTP endpoint — every argument is
@@ -17,11 +18,24 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // only ever accepted for today (NZT): without the date check, anyone could
 // rewrite the vote counts of any historical day, and increment_vote() itself
 // silently ignores unknown vote types rather than rejecting them.
-export async function castVoteAction(date: string, type: VoteType, token: string) {
+//
+// A vote for an earlier day comes from a page saved before midnight or a tab
+// left open. It isn't counted (the verdict may have changed), but the home page
+// is brought up to date and the voter is told it's a new day.
+export async function castVoteAction(
+  date: string,
+  type: VoteType,
+  token: string,
+): Promise<{ alreadyVoted: boolean; newDay?: boolean }> {
   if (!VALID_TYPES.includes(type)) throw new Error("Invalid vote type");
   if (typeof token !== "string" || !UUID_RE.test(token)) throw new Error("Invalid voter token");
-  if (date !== getTodaysNZTDate()) throw new Error("Votes can only be cast for today");
+  const today = getTodaysNZTDate();
+  if (typeof date !== "string" || !DATE_RE.test(date) || date > today) throw new Error("Votes can only be cast for today");
   if (!(await allowVoteFrom(clientAddress(await headers())))) throw new Error("Too many votes from this address");
+  if (date < today) {
+    if (await claimNewDayRefresh(today)) revalidatePath("/");
+    return { alreadyVoted: false, newDay: true };
+  }
   const result = await castVote(date, type, token);
   // The home page is cached for an hour, so without this its counts lag behind
   // the database. From a Server Action this also re-renders the voter's page.

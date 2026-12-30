@@ -18,6 +18,12 @@ const getVoterToken = (): string => {
   return token;
 };
 
+// Set just before reloading a page that was still on an earlier day, so the
+// reloaded page can explain itself. Timed rather than removed once read: the
+// buttons can re-render between setting it and the reload.
+const NEW_DAY_KEY = "vote_new_day";
+const NEW_DAY_NOTICE_MS = 30_000;
+
 interface VotingButtonsProps {
   date: string;
   agreeCount: number;
@@ -42,6 +48,8 @@ const VotingButtons = ({ date, agreeCount, disagreeCount, verdict, season, child
   const [hasVoted, setHasVoted] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [voteError, setVoteError] = useState(false);
+  // "updated": the reload brought today's page. "waiting": it's still the old one.
+  const [newDayNotice, setNewDayNotice] = useState<"updated" | "waiting" | null>(null);
   // After a fresh disagree vote: ask why, with the verdict as it was when they
   // voted (the page re-renders after voting and could, rarely, flip it).
   const [reasonPrompt, setReasonPrompt] = useState<Verdict | null>(null);
@@ -53,6 +61,10 @@ const VotingButtons = ({ date, agreeCount, disagreeCount, verdict, season, child
     // hydration mismatch against the server-rendered (always "not voted") HTML.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setHasVoted(localStorage.getItem(`voted_${date}`) === "true");
+    const [oldDate, at] = (sessionStorage.getItem(NEW_DAY_KEY) ?? "").split(" ");
+    if (oldDate && Date.now() - Number(at) < NEW_DAY_NOTICE_MS) {
+      setNewDayNotice(oldDate === date ? "waiting" : "updated");
+    }
   }, [date]);
 
   // Voting re-renders the page with fresh props, while the local state holds
@@ -64,9 +76,15 @@ const VotingButtons = ({ date, agreeCount, disagreeCount, verdict, season, child
   const handleVote = async (voteType: VoteType) => {
     if (hasVoted || isPending) return;
     setVoteError(false);
+    setNewDayNotice(null);
     setIsPending(true);
     try {
       const result = await castVoteAction(date, voteType, getVoterToken());
+      if (result.newDay) {
+        sessionStorage.setItem(NEW_DAY_KEY, `${date} ${Date.now()}`);
+        window.location.reload();
+        return;
+      }
       localStorage.setItem(`voted_${date}`, "true");
       setHasVoted(true);
       if (!result.alreadyVoted) {
@@ -121,6 +139,14 @@ const VotingButtons = ({ date, agreeCount, disagreeCount, verdict, season, child
         </Button>
         {children}
       </div>
+
+      {newDayNotice && (
+        <p role="status" className="mt-4 max-w-md rounded-xl bg-white/85 px-4 py-3 text-center text-sm font-medium text-gray-700 shadow-sm">
+          {newDayNotice === "updated"
+            ? "It's a new day in Wellington! Here's today's verdict."
+            : "It's a new day in Wellington! Today's verdict is on its way. Please reload in a minute."}
+        </p>
+      )}
 
       {voteError && (
         <p className="text-xs text-red-500 text-center mt-3">

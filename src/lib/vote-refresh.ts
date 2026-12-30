@@ -11,8 +11,19 @@ export const VOTE_REFRESH_WINDOW_SECONDS = 600;
 // True for the first caller in each window. If KV is unavailable, refresh
 // anyway, as before this throttle existed.
 export async function claimVoteRefresh(): Promise<boolean> {
+  return claim(KEY, VOTE_REFRESH_WINDOW_SECONDS);
+}
+
+// The home page can still show yesterday for up to an hour after midnight.
+// The first person to vote from it refreshes it for everyone, once per day:
+// tabs left open keep trying all day, and by then the page is already right.
+export async function claimNewDayRefresh(today: string): Promise<boolean> {
+  return claim(`cybw:new-day-refresh:${today}`, 24 * 60 * 60);
+}
+
+async function claim(key: string, seconds: number): Promise<boolean> {
   try {
-    return Boolean(await kv.set(KEY, "1", { nx: true, ex: VOTE_REFRESH_WINDOW_SECONDS }));
+    return Boolean(await kv.set(key, "1", { nx: true, ex: seconds }));
   } catch {
     return true;
   }
